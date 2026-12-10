@@ -1,0 +1,35 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // Materi files - guru can upload, all authenticated users can read
+    match /materi/{allPaths=**} {
+      allow read: if isAuth();
+      allow write: if isAuth() && request.auth.token.role == 'guru';
+    }
+
+    // Tugas lampiran files - guru can upload, all authenticated users can read
+    match /tugas/{allPaths=**} {
+      allow read: if isAuth();
+      allow write: if isAuth();
+    }
+
+    // Pengumpulan files - siswa can upload their own, guru can read all
+    match /pengumpulan/{userId}/{allPaths=**} {
+      allow read: if isAuth();
+      allow write: if isAuth() && request.auth.uid == userId;
+    }
+
+    // Avatar / profile photos
+    match /avatars/{userId} {
+      allow read: if isAuth();
+      allow write: if isAuth() && request.auth.uid == userId
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

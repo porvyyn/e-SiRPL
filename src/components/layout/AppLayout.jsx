@@ -1,0 +1,27 @@
+import Sidebar from './Sidebar';
+import BottomNav from './BottomNav';
+import Header from './Header';
+import { useAuth } from '../../context/AuthContext';
+
+export default function AppLayout({ children, title }) {
+  const { userProfile } = useAuth();
+  const role = userProfile?.role;
+
+  return (
+    <div className="min-h-screen bg-[#EDE9FE] flex">
+      {/* Floating Sidebar - desktop */}
+      <Sidebar role={role} />
+
+      {/* Main content area */}
+      <main className="flex-1 md:ml-24 p-4 md:p-6 pb-24 md:pb-6 min-h-screen">
+        <div className="max-w-7xl mx-auto">
+          <Header title={title} />
+          {children}
+        </div>
+      </main>
+
+      {/* Bottom nav - mobile */}
+      <BottomNav role={role} />
+    </div>
+  );
+}

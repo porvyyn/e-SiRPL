@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: check if user is authenticated
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // Helper: get user role from users collection
+    function getRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isGuru() {
+      return isAuth() && getRole() == 'guru';
+    }
+
+    function isSiswa() {
+      return isAuth() && getRole() == 'siswa';
+    }
+
+    function isOwner(uid) {
+      return isAuth() && request.auth.uid == uid;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow read: if isAuth();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // Materi collection
+    match /materi/{materiId} {
+      allow read: if isAuth();
+      allow create, update, delete: if isGuru();
+    }
+
+    // Kuis collection
+    match /kuis/{kuisId} {
+      allow read: if isAuth();
+      allow create, update, delete: if isGuru();
+    }
+
+    // Jawaban Kuis collection
+    match /jawaban_kuis/{jawabanId} {
+      // Siswa can read their own answers; guru can read all
+      allow read: if isGuru() || (isSiswa() && resource.data.siswaId == request.auth.uid);
+      // Siswa can submit (create) their own answers
+      allow create: if isSiswa() && request.resource.data.siswaId == request.auth.uid;
+      // Guru can update (grade) any answer; siswa cannot update
+      allow update: if isGuru();
+      allow delete: if false;
+    }
+
+    // Tugas collection
+    match /tugas/{tugasId} {
+      allow read: if isAuth();
+      allow create, update, delete: if isGuru();
+    }
+
+    // Pengumpulan Tugas collection
+    match /pengumpulan_tugas/{pengumpulanId} {
+      // Siswa can read their own submissions; guru can read all
+      allow read: if isGuru() || (isSiswa() && resource.data.siswaId == request.auth.uid);
+      // Siswa can submit (create/update) their own submission
+      allow create: if isSiswa() && request.resource.data.siswaId == request.auth.uid;
+      allow update: if isGuru() || (isSiswa() && resource.data.siswaId == request.auth.uid && resource.data.status != 'dinilai');
+      allow delete: if false;
+    }
+
+    // Progres Materi collection
+    match /progres_materi/{progresId} {
+      allow read: if isGuru() || (isSiswa() && resource.data.siswaId == request.auth.uid);
+      allow create, update: if isSiswa() && request.resource.data.siswaId == request.auth.uid;
+      allow delete: if false;
+    }
+  }
+}

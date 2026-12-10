@@ -1,0 +1,45 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "jawaban_kuis",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "siswaId", "order": "ASCENDING" },
+        { "fieldPath": "submittedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "jawaban_kuis",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "kuisId", "order": "ASCENDING" },
+        { "fieldPath": "submittedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "pengumpulan_tugas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "siswaId", "order": "ASCENDING" },
+        { "fieldPath": "submittedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "pengumpulan_tugas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tugasId", "order": "ASCENDING" },
+        { "fieldPath": "submittedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "progres_materi",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "siswaId", "order": "ASCENDING" },
+        { "fieldPath": "updatedAt", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

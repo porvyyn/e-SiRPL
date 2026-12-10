@@ -1,0 +1,293 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #6D5DF6;
+  --color-primary-dark: #5B4CE0;
+  --color-primary-light: #7C69EF;
+  --color-primary-50: #F5F3FF;
+  --color-primary-100: #EDE9FE;
+  --color-primary-200: #DDD6FE;
+  --color-primary-300: #C4B5FD;
+  --color-primary-400: #A78BFA;
+  --color-primary-500: #8B5CF6;
+  --color-primary-600: #6D5DF6;
+  --color-primary-700: #5B4CE0;
+  --color-bg: #EDE9FE;
+  --color-sidebar: #6D5DF6;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: #EDE9FE;
+    color: #1e1b4b;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #f1f0ff;
+    border-radius: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #c4b5fd;
+    border-radius: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #6D5DF6;
+  }
+}
+
+@layer components {
+  .card {
+    background-color: #ffffff;
+    border-radius: 1.25rem;
+    box-shadow: 0 2px 16px 0 rgba(109, 93, 246, 0.08);
+    padding: 1.5rem;
+  }
+
+  .card-sm {
+    background-color: #ffffff;
+    border-radius: 1rem;
+    box-shadow: 0 2px 12px 0 rgba(109, 93, 246, 0.07);
+    padding: 1rem;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: #6D5DF6;
+    color: white;
+    font-weight: 600;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.75rem;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+  }
+
+  .btn-primary:hover {
+    background-color: #5B4CE0;
+  }
+
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: #EDE9FE;
+    color: #6D5DF6;
+    font-weight: 600;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.75rem;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .btn-secondary:hover {
+    background-color: #DDD6FE;
+  }
+
+  .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: #FEE2E2;
+    color: #DC2626;
+    font-weight: 600;
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.75rem;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .btn-danger:hover {
+    background-color: #FECACA;
+  }
+
+  .input-field {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 1.5px solid #E5E7EB;
+    border-radius: 0.75rem;
+    font-size: 0.9375rem;
+    color: #1e1b4b;
+    background: #FAFAFA;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .input-field:focus {
+    border-color: #6D5DF6;
+    box-shadow: 0 0 0 3px rgba(109, 93, 246, 0.12);
+    background: #fff;
+  }
+
+  .badge-aktif {
+    background-color: #DCFCE7;
+    color: #16A34A;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+  }
+
+  .badge-menunggu {
+    background-color: #FEF9C3;
+    color: #CA8A04;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+  }
+
+  .badge-selesai {
+    background-color: #EDE9FE;
+    color: #6D5DF6;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+  }
+
+  .badge-terlambat {
+    background-color: #FEE2E2;
+    color: #DC2626;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+  }
+
+  .badge-dinilai {
+    background-color: #DCFCE7;
+    color: #16A34A;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+  }
+
+  .progress-bar-track {
+    background-color: #EDE9FE;
+    border-radius: 9999px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    background: linear-gradient(90deg, #6D5DF6, #A78BFA);
+    border-radius: 9999px;
+    height: 100%;
+    transition: width 0.6s ease;
+  }
+
+  .sidebar-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.875rem;
+    color: rgba(255,255,255,0.65);
+    transition: background-color 0.2s, color 0.2s;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .sidebar-link:hover {
+    background-color: rgba(255,255,255,0.15);
+    color: white;
+  }
+
+  .sidebar-link.active {
+    background-color: rgba(255,255,255,0.22);
+    color: white;
+  }
+
+  .metric-card {
+    background: linear-gradient(135deg, #6D5DF6 0%, #9B87F7 100%);
+    color: white;
+    border-radius: 1.25rem;
+    padding: 1.25rem;
+    box-shadow: 0 4px 20px 0 rgba(109, 93, 246, 0.3);
+  }
+
+  .metric-card-alt {
+    background: linear-gradient(135deg, #7C69EF 0%, #A78BFA 100%);
+    color: white;
+    border-radius: 1.25rem;
+    padding: 1.25rem;
+    box-shadow: 0 4px 20px 0 rgba(109, 93, 246, 0.25);
+  }
+
+  .metric-card-green {
+    background: linear-gradient(135deg, #10B981 0%, #34D399 100%);
+    color: white;
+    border-radius: 1.25rem;
+    padding: 1.25rem;
+    box-shadow: 0 4px 20px 0 rgba(16, 185, 129, 0.3);
+  }
+
+  .metric-card-orange {
+    background: linear-gradient(135deg, #F59E0B 0%, #FCD34D 100%);
+    color: white;
+    border-radius: 1.25rem;
+    padding: 1.25rem;
+    box-shadow: 0 4px 20px 0 rgba(245, 158, 11, 0.3);
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(30, 27, 75, 0.45);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 1rem;
+  }
+
+  .modal-box {
+    background: white;
+    border-radius: 1.5rem;
+    padding: 2rem;
+    width: 100%;
+    max-width: 32rem;
+    box-shadow: 0 20px 60px rgba(109, 93, 246, 0.2);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-box-lg {
+    background: white;
+    border-radius: 1.5rem;
+    padding: 2rem;
+    width: 100%;
+    max-width: 48rem;
+    box-shadow: 0 20px 60px rgba(109, 93, 246, 0.2);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+}
