@@ -36,30 +36,30 @@ export default function BottomNav({ role }) {
   };
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-purple-100 shadow-2xl z-40 safe-area-pb">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[#F8F8F7] border-t border-neutral-200 shadow-2xl z-40">
       <div className="flex items-center justify-around px-2 py-2">
         {links.map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
             to={to}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-colors ${
-                isActive
-                  ? 'text-[#6D5DF6] bg-[#EDE9FE]'
-                  : 'text-gray-400'
+              `flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-colors ${isActive
+                ? 'bg-[#0A0A0A] text-[#D9F99D]'
+                : 'text-neutral-500 hover:text-neutral-900'
               }`
             }
           >
-            <Icon size={20} />
-            <span className="text-[10px] font-medium">{label}</span>
+            <Icon size={19} />
+            <span className="text-[10px] font-semibold">{label}</span>
           </NavLink>
         ))}
         <button
+          type="button"
           onClick={handleLogout}
-          className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-red-400"
+          className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-red-500 hover:bg-red-50 transition cursor-pointer"
         >
-          <LogOut size={20} />
-          <span className="text-[10px] font-medium">Keluar</span>
+          <LogOut size={19} />
+          <span className="text-[10px] font-semibold">Keluar</span>
         </button>
       </div>
     </nav>

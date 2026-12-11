@@ -1,38 +1,29 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
+  LayoutGrid,
   BookOpen,
-  ClipboardList,
   FileText,
+  ClipboardCheck,
   BarChart2,
   LogOut,
-  GraduationCap,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const guruLinks = [
-  { to: '/guru/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/guru/materi', icon: BookOpen, label: 'Materi' },
-  { to: '/guru/kuis', icon: ClipboardList, label: 'Kuis' },
-  { to: '/guru/tugas', icon: FileText, label: 'Tugas' },
-  { to: '/guru/nilai', icon: BarChart2, label: 'Nilai' },
+  { to: '/guru/dashboard', icon: LayoutGrid, label: 'DASHBOARD' },
+  { to: '/guru/materi', icon: BookOpen, label: 'MATERI' },
+  { to: '/guru/kuis', icon: FileText, label: 'KUIS' },
+  { to: '/guru/tugas', icon: ClipboardCheck, label: 'TUGAS' },
+  { to: '/guru/nilai', icon: BarChart2, label: 'NILAI' },
 ];
 
 const siswaLinks = [
-  { to: '/siswa/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/siswa/materi', icon: BookOpen, label: 'Materi' },
-  { to: '/siswa/kuis', icon: ClipboardList, label: 'Kuis' },
-  { to: '/siswa/tugas', icon: FileText, label: 'Tugas' },
-  { to: '/siswa/nilai', icon: BarChart2, label: 'Nilai' },
+  { to: '/siswa/dashboard', icon: LayoutGrid, label: 'DASHBOARD' },
+  { to: '/siswa/materi', icon: BookOpen, label: 'MATERI' },
+  { to: '/siswa/kuis', icon: FileText, label: 'KUIS' },
+  { to: '/siswa/tugas', icon: ClipboardCheck, label: 'TUGAS' },
+  { to: '/siswa/nilai', icon: BarChart2, label: 'NILAI' },
 ];
-
-function Tooltip({ label }) {
-  return (
-    <span className="absolute left-full ml-3 top-1/2 -translate-y-1/2 bg-[#1e1b4b] text-white text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-lg">
-      {label}
-    </span>
-  );
-}
 
 export default function Sidebar({ role }) {
   const { logout } = useAuth();
@@ -45,38 +36,67 @@ export default function Sidebar({ role }) {
   };
 
   return (
-    <aside className="hidden md:flex fixed left-4 top-4 bottom-4 w-16 flex-col items-center py-5 rounded-3xl shadow-2xl z-40"
-      style={{ background: 'linear-gradient(180deg, #6D5DF6 0%, #5B4CE0 100%)' }}>
-      {/* Logo */}
-      <div className="flex items-center justify-center w-10 h-10 rounded-2xl bg-white/20 mb-6">
-        <GraduationCap size={22} className="text-white" />
+    <aside className="hidden md:flex fixed inset-y-0 left-0 w-64 flex-col justify-between bg-white border-r border-neutral-200/80 px-5 py-7 z-40 select-none">
+      <div>
+        {/* Brand Logo eS */}
+        <div className="flex items-center gap-3.5 px-1 mb-9">
+          <div className="w-11 h-11 rounded-full bg-[#0A0A0A] flex items-center justify-center shrink-0 shadow-xs">
+            <span className="text-base font-extrabold tracking-tight leading-none">
+              <span className="text-white">e</span>
+              <span className="text-[#84CC16]">S</span>
+            </span>
+          </div>
+          <div className="leading-none">
+            <p className="text-lg font-extrabold tracking-tight text-neutral-900">
+              e-SiRPL
+            </p>
+            <p className="text-[10px] font-bold tracking-[0.22em] text-neutral-400 mt-1.5 uppercase">
+              SCHOOL LMS
+            </p>
+          </div>
+        </div>
+
+        {/* Section Label */}
+        <p className="text-[10px] font-bold tracking-[0.22em] text-neutral-400 uppercase px-3 mb-3.5">
+          MENU UTAMA
+        </p>
+
+        {/* Navigation Links */}
+        <nav className="flex flex-col gap-1.5">
+          {links.map(({ to, icon: Icon, label }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `group flex items-center gap-3.5 px-4 py-3 rounded-full text-xs font-bold tracking-wider transition-all ${isActive
+                  ? 'bg-[#0A0A0A] text-white shadow-sm'
+                  : 'text-neutral-800 hover:bg-neutral-100'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    size={17}
+                    strokeWidth={2}
+                    className={isActive ? 'text-white' : 'text-neutral-800'}
+                  />
+                  <span>{label}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
       </div>
 
-      {/* Nav links */}
-      <nav className="flex flex-col items-center gap-2 flex-1">
-        {links.map(({ to, icon: Icon, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              `sidebar-link group ${isActive ? 'active' : ''}`
-            }
-            title={label}
-          >
-            <Icon size={20} />
-            <Tooltip label={label} />
-          </NavLink>
-        ))}
-      </nav>
-
-      {/* Logout */}
+      {/* Tombol Keluar di Bawah */}
       <button
+        type="button"
         onClick={handleLogout}
-        className="sidebar-link group text-white/60 hover:text-red-300 hover:bg-red-500/20 mt-4"
-        title="Logout"
+        className="flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-bold tracking-wider text-neutral-500 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
       >
-        <LogOut size={20} />
-        <Tooltip label="Logout" />
+        <LogOut size={16} />
+        <span>KELUAR</span>
       </button>
     </aside>
   );

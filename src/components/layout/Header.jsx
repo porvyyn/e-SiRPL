@@ -3,12 +3,14 @@ import { Search, Bell } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 function getInitials(name = '') {
-  return name
-    .split(' ')
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase();
+  return (
+    name
+      .split(' ')
+      .slice(0, 2)
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase() || 'U'
+  );
 }
 
 export default function Header({ title }) {
@@ -19,40 +21,51 @@ export default function Header({ title }) {
     <header className="flex items-center justify-between mb-6 gap-4">
       {/* Title */}
       <div>
-        <h1 className="text-xl md:text-2xl font-bold text-[#1e1b4b] leading-tight">{title}</h1>
-        <p className="text-sm text-gray-400 mt-0.5">
+        <h1 className="text-xl md:text-2xl font-bold text-neutral-900 tracking-tight leading-tight">
+          {title}
+        </h1>
+        <p className="text-sm text-neutral-500 mt-0.5">
           {userProfile?.role === 'guru' ? 'Selamat mengajar,' : 'Selamat belajar,'}&nbsp;
-          <span className="text-[#6D5DF6] font-medium">{userProfile?.nama?.split(' ')[0] ?? 'Pengguna'}</span>
+          <span className="text-neutral-900 font-semibold">
+            {userProfile?.nama?.split(' ')[0] ?? 'Pengguna'}
+          </span>
         </p>
       </div>
 
       {/* Right side */}
       <div className="flex items-center gap-3">
         {/* Search bar */}
-        <div className="hidden sm:flex items-center gap-2 bg-gray-100 rounded-full px-4 py-2 w-52 md:w-64">
-          <Search size={15} className="text-gray-400 shrink-0" />
+        <div className="hidden sm:flex items-center gap-2 bg-[#F8F8F7] border border-neutral-200/90 focus-within:border-neutral-900 rounded-full px-4 py-2 w-52 md:w-64 transition">
+          <Search size={15} className="text-neutral-400 shrink-0" />
           <input
             type="text"
             placeholder="Cari..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-transparent text-sm text-gray-600 placeholder-gray-400 outline-none flex-1 min-w-0"
+            className="bg-transparent text-sm text-neutral-800 placeholder-neutral-400 outline-none flex-1 min-w-0"
           />
         </div>
 
         {/* Notification bell */}
-        <button className="relative w-9 h-9 flex items-center justify-center rounded-full bg-white shadow-sm text-gray-500 hover:text-[#6D5DF6] transition-colors">
-          <Bell size={18} />
+        <button
+          type="button"
+          className="relative w-9 h-9 flex items-center justify-center rounded-full bg-[#F8F8F7] border border-neutral-200/90 text-neutral-600 hover:text-neutral-900 hover:bg-white transition cursor-pointer"
+        >
+          <Bell size={17} />
         </button>
 
         {/* Avatar */}
-        <div className="flex items-center gap-2 cursor-pointer">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#6D5DF6] to-[#A78BFA] flex items-center justify-center text-white font-bold text-sm shadow-sm">
+        <div className="flex items-center gap-2.5 bg-[#F8F8F7] border border-neutral-200/90 rounded-full pl-1 pr-3.5 py-1">
+          <div className="w-8 h-8 rounded-full bg-[#0A0A0A] text-[#D9F99D] flex items-center justify-center font-bold text-xs">
             {getInitials(userProfile?.nama)}
           </div>
-          <div className="hidden sm:block">
-            <p className="text-sm font-semibold text-[#1e1b4b] leading-tight">{userProfile?.nama?.split(' ')[0]}</p>
-            <p className="text-xs text-gray-400 capitalize">{userProfile?.role}</p>
+          <div className="hidden sm:block leading-tight">
+            <p className="text-xs font-bold text-neutral-900">
+              {userProfile?.nama?.split(' ')[0] ?? 'Pengguna'}
+            </p>
+            <p className="text-[11px] text-neutral-500 capitalize">
+              {userProfile?.role ?? 'siswa'}
+            </p>
           </div>
         </div>
       </div>

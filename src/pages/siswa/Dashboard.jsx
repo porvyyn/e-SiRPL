@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   collection,
   query,
@@ -11,19 +12,21 @@ import {
   ClipboardList,
   Star,
   Clock,
-  CheckCircle,
+  Sparkles,
+  ArrowRight,
+  Calendar,
+  TrendingUp,
 } from 'lucide-react';
 import { db } from '../../config/firebase';
 import { useAuth } from '../../context/AuthContext';
 import AppLayout from '../../components/layout/AppLayout';
-import MetricCard from '../../components/ui/MetricCard';
-import ProgressBar from '../../components/ui/ProgressBar';
-import Badge from '../../components/ui/Badge';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import { formatDate, timeRemaining } from '../../utils/dateUtils';
 
+const HARI_MINGGU = ['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
+
 export default function SiswaDashboard() {
-  const { currentUser } = useAuth();
+  const { currentUser, userProfile } = useAuth();
   const [stats, setStats] = useState({
     materiSelesai: 0,
     tugasTerkumpul: 0,
@@ -32,7 +35,9 @@ export default function SiswaDashboard() {
   });
   const [recentTugas, setRecentTugas] = useState([]);
   const [recentMateri, setRecentMateri] = useState([]);
+  const [recentKuis, setRecentKuis] = useState([]);
   const [nilaiList, setNilaiList] = useState([]);
+  const [progresMap, setProgresMap] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -44,23 +49,50 @@ export default function SiswaDashboard() {
     try {
       setLoading(true);
 
-      const [progresDocs, pengumpulanDocs, jawabanDocs, materiDocs, tugasDocs] =
-        await Promise.all([
-          getDocs(query(collection(db, 'progres_materi'), where('siswaId', '==', currentUser.uid))),
-          getDocs(query(collection(db, 'pengumpulan_tugas'), where('siswaId', '==', currentUser.uid))),
-          getDocs(query(collection(db, 'jawaban_kuis'), where('siswaId', '==', currentUser.uid))),
-          getDocs(collection(db, 'materi')),
-          getDocs(collection(db, 'tugas')),
-        ]);
+      const [
+        progresDocs,
+        pengumpulanDocs,
+        jawabanDocs,
+        materiDocs,
+        tugasDocs,
+        kuisDocs,
+      ] = await Promise.all([
+        getDocs(
+          query(collection(db, 'progres_materi'), where('siswaId', '==', currentUser.uid))
+        ),
+        getDocs(
+          query(collection(db, 'pengumpulan_tugas'), where('siswaId', '==', currentUser.uid))
+        ),
+        getDocs(
+          query(collection(db, 'jawaban_kuis'), where('siswaId', '==', currentUser.uid))
+        ),
+        getDocs(collection(db, 'materi')),
+        getDocs(collection(db, 'tugas')),
+        getDocs(collection(db, 'kuis')),
+      ]);
+
+      const nextProgresMap = {};
+      progresDocs.docs.forEach((d) => {
+        const data = d.data();
+        if (data.materiId) {
+          nextProgresMap[data.materiId] = data.progres ?? (data.selesai ? 100 : 35);
+        }
+      });
+      setProgresMap(nextProgresMap);
 
       const progresSelesai = progresDocs.docs.filter((d) => d.data().selesai).length;
       const terkumpul = pengumpulanDocs.size;
       const kuisSelesai = jawabanDocs.size;
 
-      // Calculate average nilai
       const allNilai = [
-        ...pengumpulanDocs.docs.map((d) => d.data()).filter((d) => d.nilai != null).map((d) => d.nilai),
-        ...jawabanDocs.docs.map((d) => d.data()).filter((d) => d.nilai != null).map((d) => d.nilai),
+        ...pengumpulanDocs.docs
+          .map((d) => d.data())
+          .filter((d) => d.nilai != null)
+          .map((d) => d.nilai),
+        ...jawabanDocs.docs
+          .map((d) => d.data())
+          .filter((d) => d.nilai != null)
+          .map((d) => d.nilai),
       ];
       const avg = allNilai.length
         ? Math.round(allNilai.reduce((a, b) => a + b, 0) / allNilai.length)
@@ -73,21 +105,24 @@ export default function SiswaDashboard() {
         kuisSelesai,
       });
 
-      // Recent tugas (last 4)
       const tugasList = tugasDocs.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => (b.createdAt?.toDate?.() ?? 0) - (a.createdAt?.toDate?.() ?? 0))
         .slice(0, 4);
       setRecentTugas(tugasList);
 
-      // Recent materi
       const materiList = materiDocs.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => (b.createdAt?.toDate?.() ?? 0) - (a.createdAt?.toDate?.() ?? 0))
         .slice(0, 3);
       setRecentMateri(materiList);
 
-      // Build nilai list
+      const kuisList = kuisDocs.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.toDate?.() ?? 0) - (a.createdAt?.toDate?.() ?? 0))
+        .slice(0, 3);
+      setRecentKuis(kuisList);
+
       const nilaiData = [
         ...pengumpulanDocs.docs
           .map((d) => ({ ...d.data(), type: 'tugas' }))
@@ -112,136 +147,410 @@ export default function SiswaDashboard() {
     );
   }
 
+  const namaSiswa =
+    userProfile?.nama || currentUser?.displayName || 'Siswa';
+  const kelasLabel = userProfile?.kelas || 'XI RPL 1';
+  const tanggalHariIni = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+    .format(new Date())
+    .toUpperCase();
+
+  const totalAktivitas = Math.max(
+    stats.materiSelesai + stats.tugasTerkumpul + stats.kuisSelesai,
+    1
+  );
+  const aktivitasSelesai =
+    stats.materiSelesai + stats.tugasTerkumpul + stats.kuisSelesai;
+  const persenSemester = Math.min(
+    Math.round((aktivitasSelesai / Math.max(totalAktivitas + 6, 10)) * 100),
+    100
+  );
+
+  const statCards = [
+    {
+      label: 'MATERI SELESAI',
+      value: stats.materiSelesai,
+      subtitle: 'Sudah dipelajari',
+      icon: BookOpen,
+      dark: true,
+    },
+    {
+      label: 'TUGAS TERKUMPUL',
+      value: stats.tugasTerkumpul,
+      subtitle: 'Sudah dikumpul',
+      icon: FileText,
+      dark: false,
+    },
+    {
+      label: 'KUIS SELESAI',
+      value: stats.kuisSelesai,
+      subtitle: 'Sudah dikerjakan',
+      icon: ClipboardList,
+      dark: false,
+    },
+    {
+      label: 'RATA-RATA NILAI',
+      value: stats.rataRataNilai || '-',
+      subtitle: 'Dari semua nilai',
+      icon: Star,
+      dark: false,
+    },
+  ];
+
   return (
     <AppLayout title="Dashboard">
-      {/* Row 1 - Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <MetricCard
-          title="Materi Selesai"
-          value={stats.materiSelesai}
-          icon={BookOpen}
-          variant="primary"
-          subtitle="Sudah dipelajari"
-        />
-        <MetricCard
-          title="Tugas Terkumpul"
-          value={stats.tugasTerkumpul}
-          icon={FileText}
-          variant="green"
-          subtitle="Sudah dikumpul"
-        />
-        <MetricCard
-          title="Rata-rata Nilai"
-          value={stats.rataRataNilai || '-'}
-          icon={Star}
-          variant="orange"
-          subtitle="Dari semua nilai"
-        />
-        <MetricCard
-          title="Kuis Selesai"
-          value={stats.kuisSelesai}
-          icon={ClipboardList}
-          variant="alt"
-          subtitle="Sudah dikerjakan"
-        />
-      </div>
-
-      {/* Row 2 - Analytics */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
-        {/* Nilai Terbaru */}
-        <div className="card">
-          <h3 className="font-bold text-[#1e1b4b] mb-5">Nilai Terbaru</h3>
-          {nilaiList.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-6">Belum ada nilai masuk</p>
-          ) : (
-            <div className="space-y-3">
-              {nilaiList.map((n, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                      n.type === 'kuis' ? 'bg-purple-100' : 'bg-green-100'
-                    }`}
-                  >
-                    {n.type === 'kuis' ? (
-                      <ClipboardList size={16} className="text-[#6D5DF6]" />
-                    ) : (
-                      <FileText size={16} className="text-green-600" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[#1e1b4b] truncate">
-                      {n.type === 'kuis' ? 'Kuis' : 'Tugas'}
-                    </p>
-                    <p className="text-xs text-gray-400">{n.type === 'kuis' ? 'Dinilai guru' : 'Dikumpulkan'}</p>
-                  </div>
-                  <div className="text-right">
-                    <span
-                      className={`text-lg font-bold ${
-                        n.nilai >= 75 ? 'text-[#6D5DF6]' : n.nilai >= 60 ? 'text-amber-500' : 'text-red-500'
-                      }`}
-                    >
-                      {n.nilai}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Progress Materi */}
-        <div className="card">
-          <h3 className="font-bold text-[#1e1b4b] mb-5">Materi Terbaru</h3>
-          <div className="space-y-3">
-            {recentMateri.map((m) => (
-              <div key={m.id} className="flex items-center gap-3 p-3 bg-[#F5F3FF] rounded-xl">
-                <div className="w-9 h-9 rounded-xl bg-[#EDE9FE] flex items-center justify-center shrink-0">
-                  <BookOpen size={16} className="text-[#6D5DF6]" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm text-[#1e1b4b] truncate">{m.judul}</p>
-                  <p className="text-xs text-gray-400">{m.kategori}</p>
-                </div>
-                <Badge status="aktif" />
+      <div className="space-y-6 font-sans text-neutral-900">
+        {/* Header Ruang Belajar */}
+        <div className="rounded-[26px] bg-[#141416] text-white p-6 sm:p-8 relative overflow-hidden">
+          <div
+            className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full opacity-20 blur-3xl"
+            style={{ background: '#D9F99D' }}
+          />
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5 text-xs mb-3">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 font-medium">
+                  <Sparkles size={13} className="text-[#D9F99D]" />
+                  RUANG BELAJAR · e-SiRPL
+                </span>
+                <span className="text-neutral-400 font-semibold tracking-wider">
+                  {tanggalHariIni}
+                </span>
               </div>
-            ))}
-            {recentMateri.length === 0 && (
-              <p className="text-sm text-gray-400 text-center py-4">Belum ada materi</p>
-            )}
+
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                Selamat datang, {namaSiswa}.
+              </h2>
+              <p className="text-sm text-neutral-300 mt-1">
+                Pantau kegiatan belajar dan selesaikan targetmu hari ini.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 self-start md:self-auto">
+              <span className="px-3.5 py-1.5 rounded-full bg-[#D9F99D] text-[#1A2E05] text-xs font-bold">
+                {kelasLabel}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Row 3 - Deadline Tugas */}
-      <div>
-        <h3 className="font-bold text-[#1e1b4b] mb-4">Tugas & Deadline</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {recentTugas.map((t) => {
-            const remaining = timeRemaining(t.deadline);
-            const passed = remaining === 'Sudah lewat';
+        {/* 4 Kartu Statistik Utama */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {statCards.map((item) => {
+            const Icon = item.icon;
             return (
-              <div key={t.id} className="card-sm flex flex-col gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#EDE9FE] flex items-center justify-center">
-                  <FileText size={18} className="text-[#6D5DF6]" />
-                </div>
-                <div className="flex-1">
-                  <p className="font-semibold text-sm text-[#1e1b4b] leading-snug">{t.judul}</p>
-                  <p className="text-xs text-gray-400 mt-1 line-clamp-2">{t.deskripsi}</p>
-                </div>
-                <ProgressBar value={0} showLabel={false} />
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-xs text-gray-400">
-                    <Clock size={12} />
-                    <span className={passed ? 'text-red-500' : ''}>{remaining ?? formatDate(t.deadline)}</span>
+              <div
+                key={item.label}
+                className={`rounded-[22px] p-5 border transition ${item.dark
+                  ? 'bg-[#0A0A0A] text-white border-neutral-900'
+                  : 'bg-[#F8F8F7] text-neutral-900 border-neutral-200/80'
+                  }`}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <span
+                    className={`text-[11px] font-bold tracking-wider ${item.dark ? 'text-neutral-300' : 'text-neutral-500'
+                      }`}
+                  >
+                    {item.label}
+                  </span>
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center ${item.dark
+                      ? 'bg-[#D9F99D] text-[#1A2E05]'
+                      : 'bg-white border border-neutral-200 text-neutral-900'
+                      }`}
+                  >
+                    <Icon size={17} />
                   </div>
-                  <Badge status={passed ? 'terlambat' : 'aktif'} />
                 </div>
+
+                <p className="text-3xl font-bold tracking-tight">{item.value}</p>
+                <p
+                  className={`text-xs mt-1 ${item.dark ? 'text-neutral-400' : 'text-neutral-500'
+                    }`}
+                >
+                  {item.subtitle}
+                </p>
               </div>
             );
           })}
-          {recentTugas.length === 0 && (
-            <div className="col-span-4 text-center py-8 text-gray-400 text-sm">Belum ada tugas</div>
-          )}
+        </div>
+
+        {/* Grid Utama: Ritme Belajarmu + Deadline Terdekat + Kuis Berikutnya */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Kolom Kiri (7 kolom): Ritme Belajarmu & Progres Semester */}
+          <div className="lg:col-span-7 space-y-5">
+            <div className="rounded-[24px] bg-[#F8F8F7] border border-neutral-200/80 p-6">
+              <div className="flex items-start justify-between gap-4 mb-5">
+                <div>
+                  <span className="text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
+                    AKTIVITAS MINGGUAN
+                  </span>
+                  <h3 className="text-lg font-bold text-neutral-900 mt-0.5">
+                    Ritme belajarmu
+                  </h3>
+                </div>
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#D9F99D] text-[#1A2E05] text-xs font-bold">
+                  <TrendingUp size={13} />+12%
+                </span>
+              </div>
+
+              {/* Strip Hari SEN - SAB */}
+              <div className="grid grid-cols-6 gap-2 mb-6">
+                {HARI_MINGGU.map((hari, idx) => {
+                  const activeDay = idx < Math.min(aktivitasSelesai, 6);
+                  return (
+                    <div
+                      key={hari}
+                      className={`rounded-2xl py-3 px-2 text-center border transition ${activeDay
+                        ? 'bg-[#0A0A0A] text-white border-neutral-900'
+                        : 'bg-white text-neutral-500 border-neutral-200/80'
+                        }`}
+                    >
+                      <p className="text-[11px] font-bold tracking-wide">{hari}</p>
+                      <div
+                        className={`w-2 h-2 rounded-full mx-auto mt-2 ${activeDay ? 'bg-[#D9F99D]' : 'bg-neutral-200'
+                          }`}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Ringkasan Progres Semester */}
+              <div className="rounded-2xl bg-white border border-neutral-200/80 p-4">
+                <div className="flex items-center justify-between text-xs mb-2">
+                  <span className="font-semibold text-neutral-700">
+                    Progres semester
+                  </span>
+                  <span className="font-bold text-neutral-900">
+                    {aktivitasSelesai} AKTIVITAS · {persenSemester}%
+                  </span>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-neutral-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#0A0A0A] transition-all duration-500"
+                    style={{ width: `${persenSemester}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Nilai Terbaru */}
+            <div className="rounded-[24px] bg-[#F8F8F7] border border-neutral-200/80 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-base font-bold text-neutral-900">
+                  Nilai Terbaru
+                </h3>
+                <Link
+                  to="/siswa/nilai"
+                  className="text-xs font-semibold text-neutral-700 hover:text-neutral-950 inline-flex items-center gap-1"
+                >
+                  Lihat semua <ArrowRight size={13} />
+                </Link>
+              </div>
+
+              {nilaiList.length === 0 ? (
+                <p className="text-sm text-neutral-400 text-center py-6">
+                  Belum ada nilai masuk
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {nilaiList.map((n, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-neutral-200/80"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-neutral-100 text-neutral-900 flex items-center justify-center shrink-0">
+                          {n.type === 'kuis' ? (
+                            <ClipboardList size={16} />
+                          ) : (
+                            <FileText size={16} />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-neutral-900 truncate">
+                            {n.judul || (n.type === 'kuis' ? 'Kuis' : 'Tugas')}
+                          </p>
+                          <p className="text-xs text-neutral-500">
+                            {n.type === 'kuis' ? 'Evaluasi kuis' : 'Pengumpulan tugas'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span className="px-3 py-1 rounded-full bg-[#D9F99D] text-[#1A2E05] text-sm font-bold shrink-0">
+                        {n.nilai}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Kolom Kanan (5 kolom): Deadline Terdekat & Kuis Berikutnya */}
+          <div className="lg:col-span-5 space-y-5">
+            {/* Deadline Terdekat */}
+            <div className="rounded-[24px] bg-[#F8F8F7] border border-neutral-200/80 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-base font-bold text-neutral-900">
+                  Deadline terdekat
+                </h3>
+                <Link
+                  to="/siswa/tugas"
+                  className="text-xs font-semibold text-neutral-700 hover:text-neutral-950"
+                >
+                  Semua tugas
+                </Link>
+              </div>
+
+              <div className="space-y-3">
+                {recentTugas.map((t) => {
+                  const remaining = timeRemaining(t.deadline);
+                  const passed = remaining === 'Sudah lewat';
+                  return (
+                    <div
+                      key={t.id}
+                      className="p-3.5 rounded-2xl bg-white border border-neutral-200/80 flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-neutral-900 truncate">
+                          {t.judul}
+                        </p>
+                        <p className="text-xs text-neutral-500 line-clamp-1 mt-0.5">
+                          {t.deskripsi || t.mapel || 'Tugas kelas'}
+                        </p>
+                        <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 mt-2">
+                          <Clock size={12} />
+                          <span className={passed ? 'text-red-600 font-semibold' : ''}>
+                            {remaining ?? formatDate(t.deadline)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${passed
+                          ? 'bg-red-50 text-red-600 border border-red-200'
+                          : 'bg-[#D9F99D] text-[#1A2E05]'
+                          }`}
+                      >
+                        {passed ? 'Lewat' : 'Aktif'}
+                      </span>
+                    </div>
+                  );
+                })}
+
+                {recentTugas.length === 0 && (
+                  <p className="text-sm text-neutral-400 text-center py-6">
+                    Belum ada deadline tugas
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Kuis Berikutnya */}
+            <div className="rounded-[24px] bg-[#F8F8F7] border border-neutral-200/80 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-base font-bold text-neutral-900">
+                  Kuis berikutnya
+                </h3>
+                <Calendar size={16} className="text-neutral-500" />
+              </div>
+
+              <div className="space-y-3">
+                {recentKuis.map((k) => (
+                  <div
+                    key={k.id}
+                    className="p-3.5 rounded-2xl bg-white border border-neutral-200/80 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-neutral-900 truncate">
+                        {k.judul}
+                      </p>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        {k.durasiMenit ?? 30} menit · {k.soal?.length ?? 0} soal
+                      </p>
+                    </div>
+                    <Link
+                      to="/siswa/kuis"
+                      className="px-3 py-1.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-semibold hover:bg-neutral-800 transition shrink-0"
+                    >
+                      Mulai
+                    </Link>
+                  </div>
+                ))}
+
+                {recentKuis.length === 0 && (
+                  <p className="text-sm text-neutral-400 text-center py-6">
+                    Belum ada jadwal kuis
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Materi Terbaru */}
+        <div className="rounded-[24px] bg-[#F8F8F7] border border-neutral-200/80 p-6">
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <h3 className="text-base font-bold text-neutral-900">
+                Materi terbaru
+              </h3>
+              <p className="text-xs text-neutral-500 mt-0.5">
+                Lanjutkan materi pembelajaran yang tersedia di kelasmu
+              </p>
+            </div>
+            <Link
+              to="/siswa/materi"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-semibold hover:bg-neutral-800 transition"
+            >
+              <span>LANJUTKAN BELAJAR</span>
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {recentMateri.map((m) => {
+              const pct = progresMap[m.id] ?? 0;
+              return (
+                <div
+                  key={m.id}
+                  className="rounded-2xl bg-white border border-neutral-200/80 p-4 flex flex-col justify-between gap-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className="px-2.5 py-1 rounded-full bg-[#D9F99D] text-[#1A2E05] text-[11px] font-bold">
+                        {m.kategori || 'Materi'}
+                      </span>
+                      <span className="text-xs font-bold text-neutral-900">
+                        {pct}%
+                      </span>
+                    </div>
+                    <p className="text-sm font-bold text-neutral-900 leading-snug">
+                      {m.judul}
+                    </p>
+                  </div>
+
+                  <div className="w-full h-2 rounded-full bg-neutral-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#0A0A0A] transition-all duration-500"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+
+            {recentMateri.length === 0 && (
+              <div className="col-span-full rounded-2xl bg-white border border-dashed border-neutral-300 py-8 text-center text-sm text-neutral-400">
+                Belum ada materi tersedia
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </AppLayout>
