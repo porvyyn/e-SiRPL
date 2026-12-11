@@ -16,14 +16,25 @@ export function AuthProvider({ children }) {
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  async function fetchUserProfile(uid) {
+    try {
+      const userDoc = await getDoc(doc(db, 'users', uid));
+      if (userDoc.exists()) {
+        return userDoc.data();
+      }
+      return null;
+    } catch (err) {
+      console.error('Gagal mengambil profil user dari Firestore:', err);
+      return null;
+    }
+  }
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
       if (user) {
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists()) {
-          setUserProfile(userDoc.data());
-        }
+        const profile = await fetchUserProfile(user.uid);
+        setUserProfile(profile);
       } else {
         setUserProfile(null);
       }
@@ -52,9 +63,9 @@ export function AuthProvider({ children }) {
 
   async function login(email, password) {
     const { user } = await signInWithEmailAndPassword(auth, email, password);
-    const userDoc = await getDoc(doc(db, 'users', user.uid));
-    if (userDoc.exists()) {
-      setUserProfile(userDoc.data());
+    const profile = await fetchUserProfile(user.uid);
+    if (profile) {
+      setUserProfile(profile);
     }
     return user;
   }

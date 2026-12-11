@@ -13,8 +13,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-// Pastikan nama file & huruf besar/kecilnya sama persis dengan yang ada di folder public/SMK8/
-// Jika nama filenya diganti (misal: smk8.png), ubah bagian setelah /SMK8/
 const SCHOOL_BG_IMAGE = encodeURI('/SMK8.png');
 
 export default function Login() {
@@ -26,28 +24,41 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { login, userProfile } = useAuth();
+  const { login, userProfile, currentUser } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect otomatis berdasarkan role dari profil user setelah berhasil login
+  // Redirect otomatis jika sudah login & profil/role tersedia
   useEffect(() => {
-    if (userProfile) {
-      if (userProfile.role === 'guru') {
-        navigate('/guru/dashboard', { replace: true });
-      } else {
-        navigate('/siswa/dashboard', { replace: true });
-      }
+    if (currentUser && userProfile?.role) {
+      const dest =
+        userProfile.role === 'guru' ? '/guru/dashboard' : '/siswa/dashboard';
+      navigate(dest, { replace: true });
     }
-  }, [userProfile, navigate]);
+  }, [currentUser, userProfile, navigate]);
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') {
+      e.preventDefault();
+    }
     setError('');
+
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
+      setError('Email dan kata sandi wajib diisi.');
+      return;
+    }
+
     setLoading(true);
     try {
-      await login(email, password);
+      await login(cleanEmail, password);
+      const targetRole = userProfile?.role || role;
+      const dest =
+        targetRole === 'guru' ? '/guru/dashboard' : '/siswa/dashboard';
+      navigate(dest, { replace: true });
     } catch (err) {
-      setError(getFirebaseError(err.code));
+      console.error('Detail error login:', err);
+      const code = err?.code || 'unknown';
+      setError(`${getFirebaseError(code)} (${code})`);
     } finally {
       setLoading(false);
     }
@@ -55,7 +66,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen w-full flex flex-col lg:flex-row relative bg-[#18181b] font-sans overflow-x-hidden">
-      {/* Latar Foto Gerbang Sekolah + Gradasi Halus Mirip Referensi */}
+      {/* Latar Foto Gerbang Sekolah + Gradasi Halus */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <div
           className="w-full h-full bg-cover bg-no-repeat scale-[1.08]"
@@ -65,7 +76,6 @@ export default function Login() {
           }}
         />
 
-        {/* Gradasi halus agar foto gerbang tetap terlihat jelas namun teks kiri tetap terbaca */}
         <div
           className="absolute inset-0"
           style={{
@@ -74,7 +84,6 @@ export default function Login() {
           }}
         />
 
-        {/* Gradasi atas & bawah tipis untuk menyatukan header logo dan kartu statistik */}
         <div
           className="absolute inset-0"
           style={{
@@ -86,7 +95,6 @@ export default function Login() {
 
       {/* BAGIAN KIRI: Branding, Headline & Statistik */}
       <div className="relative z-10 w-full lg:w-[55%] xl:w-[58%] flex flex-col justify-between p-8 sm:p-12 lg:p-16 text-white min-h-[430px] lg:min-h-screen">
-        {/* Logo Header */}
         <div className="flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow-lg">
             <GraduationCap size={24} className="text-neutral-900" />
@@ -101,7 +109,6 @@ export default function Login() {
           </div>
         </div>
 
-        {/* Hero Copy */}
         <div className="my-12 lg:my-0 max-w-xl">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-xs font-medium text-white mb-6 shadow-sm">
             <Sparkles size={14} className="text-[#D9F99D]" />
@@ -118,7 +125,6 @@ export default function Login() {
           </p>
         </div>
 
-        {/* Kartu Statistik Bawah */}
         <div className="grid grid-cols-3 gap-3 sm:gap-4 max-w-md">
           <div className="bg-black/55 backdrop-blur-md border border-white/15 rounded-2xl p-4">
             <p className="text-xl sm:text-2xl font-bold text-white">12K+</p>
@@ -138,7 +144,6 @@ export default function Login() {
       {/* BAGIAN KANAN: Panel Form Login */}
       <div className="relative z-10 w-full lg:w-[45%] xl:w-[42%] p-3 sm:p-5 lg:p-6 flex items-center justify-center">
         <div className="w-full h-full bg-[#F8F8F7] rounded-[28px] sm:rounded-[32px] shadow-2xl p-7 sm:p-10 lg:p-12 flex flex-col justify-between">
-          {/* Badge Pojok Kanan Atas */}
           <div className="flex justify-end mb-6">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D9F99D] text-[#1A2E05] text-xs font-semibold">
               <ShieldCheck size={14} />
@@ -146,7 +151,6 @@ export default function Login() {
             </span>
           </div>
 
-          {/* Konten Utama Form */}
           <div className="w-full max-w-md mx-auto my-auto">
             <p className="text-sm font-medium text-neutral-600 mb-1">
               Selamat datang kembali
@@ -160,7 +164,6 @@ export default function Login() {
 
             {/* Pilihan Role (Siswa / Guru) */}
             <div className="grid grid-cols-2 gap-3 mb-6">
-              {/* Card Saya Siswa */}
               <button
                 type="button"
                 onClick={() => setRole('siswa')}
@@ -193,7 +196,6 @@ export default function Login() {
                 </div>
               </button>
 
-              {/* Card Saya Guru */}
               <button
                 type="button"
                 onClick={() => setRole('guru')}
@@ -227,7 +229,6 @@ export default function Login() {
               </button>
             </div>
 
-            {/* Pesan Error */}
             {error && (
               <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-600 rounded-xl p-3 mb-4 text-xs sm:text-sm">
                 <AlertCircle size={16} className="shrink-0" />
@@ -235,9 +236,7 @@ export default function Login() {
               </div>
             )}
 
-            {/* Form Input */}
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Email */}
               <div>
                 <label className="block text-xs font-semibold text-neutral-800 mb-1.5">
                   Email
@@ -249,6 +248,8 @@ export default function Login() {
                   />
                   <input
                     type="email"
+                    name="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -258,7 +259,6 @@ export default function Login() {
                 </div>
               </div>
 
-              {/* Kata Sandi */}
               <div>
                 <label className="block text-xs font-semibold text-neutral-800 mb-1.5">
                   Kata sandi
@@ -270,6 +270,8 @@ export default function Login() {
                   />
                   <input
                     type={showPass ? 'text' : 'password'}
+                    name="password"
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -286,7 +288,6 @@ export default function Login() {
                 </div>
               </div>
 
-              {/* Ingat Saya & Lupa Kata Sandi */}
               <div className="flex items-center justify-between pt-1">
                 <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                   <input
@@ -306,7 +307,6 @@ export default function Login() {
                 </Link>
               </div>
 
-              {/* Tombol Submit */}
               <button
                 type="submit"
                 disabled={loading}
@@ -326,7 +326,6 @@ export default function Login() {
               </button>
             </form>
 
-            {/* Footer Link Daftar */}
             <p className="text-center text-xs sm:text-sm text-neutral-500 mt-6">
               Belum punya akun?{' '}
               <Link

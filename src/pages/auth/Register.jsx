@@ -182,8 +182,8 @@ export default function Register() {
                 type="button"
                 onClick={() => handleRoleSelect('siswa')}
                 className={`relative flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all ${form.role === 'siswa'
-                    ? 'bg-white border-neutral-900 shadow-sm ring-1 ring-neutral-900'
-                    : 'bg-white/70 border-neutral-200 hover:bg-white'
+                  ? 'bg-white border-neutral-900 shadow-sm ring-1 ring-neutral-900'
+                  : 'bg-white/70 border-neutral-200 hover:bg-white'
                   }`}
               >
                 {form.role === 'siswa' && (
@@ -194,8 +194,8 @@ export default function Register() {
                 )}
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${form.role === 'siswa'
-                      ? 'bg-neutral-900 text-white'
-                      : 'bg-neutral-100 text-neutral-600'
+                    ? 'bg-neutral-900 text-white'
+                    : 'bg-neutral-100 text-neutral-600'
                     }`}
                 >
                   <GraduationCap size={20} />
@@ -214,8 +214,8 @@ export default function Register() {
                 type="button"
                 onClick={() => handleRoleSelect('guru')}
                 className={`relative flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all ${form.role === 'guru'
-                    ? 'bg-white border-neutral-900 shadow-sm ring-1 ring-neutral-900'
-                    : 'bg-white/70 border-neutral-200 hover:bg-white'
+                  ? 'bg-white border-neutral-900 shadow-sm ring-1 ring-neutral-900'
+                  : 'bg-white/70 border-neutral-200 hover:bg-white'
                   }`}
               >
                 {form.role === 'guru' && (
@@ -226,8 +226,8 @@ export default function Register() {
                 )}
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${form.role === 'guru'
-                      ? 'bg-neutral-900 text-white'
-                      : 'bg-neutral-100 text-neutral-600'
+                    ? 'bg-neutral-900 text-white'
+                    : 'bg-neutral-100 text-neutral-600'
                     }`}
                 >
                   <UserCheck size={20} />
