@@ -5,11 +5,14 @@ import {
   createUserWithEmailAndPassword,
   signOut,
   updateProfile,
+  GoogleAuthProvider,
+  signInWithPopup,
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
 
 const AuthContext = createContext(null);
+const googleProvider = new GoogleAuthProvider();
 
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
@@ -70,6 +73,30 @@ export function AuthProvider({ children }) {
     return user;
   }
 
+  async function loginWithGoogle(selectedRole = 'siswa') {
+    const { user } = await signInWithPopup(auth, googleProvider);
+    let profile = await fetchUserProfile(user.uid);
+
+    if (!profile) {
+      profile = {
+        uid: user.uid,
+        nama: user.displayName || user.email?.split('@')[0] || 'Pengguna',
+        email: user.email || '',
+        role: selectedRole,
+        nomorInduk: '',
+        createdAt: serverTimestamp(),
+      };
+      try {
+        await setDoc(doc(db, 'users', user.uid), profile);
+      } catch (err) {
+        console.error('Gagal menyimpan profil Google baru ke Firestore:', err);
+      }
+    }
+
+    setUserProfile(profile);
+    return { user, profile };
+  }
+
   async function logout() {
     await signOut(auth);
     setUserProfile(null);
@@ -81,6 +108,7 @@ export function AuthProvider({ children }) {
     loading,
     register,
     login,
+    loginWithGoogle,
     logout,
   };
 
