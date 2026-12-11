@@ -3,7 +3,7 @@ import BottomNav from './BottomNav';
 import Header from './Header';
 import { useAuth } from '../../context/AuthContext';
 
-export default function AppLayout({ children, title }) {
+export default function AppLayout({ children, title, hideHeader = false }) {
   const { userProfile } = useAuth();
   const role = userProfile?.role;
 
@@ -15,7 +15,7 @@ export default function AppLayout({ children, title }) {
       {/* Main content area */}
       <main className="flex-1 md:ml-64 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 min-h-screen">
         <div className="max-w-7xl mx-auto">
-          <Header title={title} />
+          {!hideHeader && <Header title={title} />}
           {children}
         </div>
       </main>
