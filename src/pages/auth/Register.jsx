@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  GraduationCap,
   Lock,
   AlertCircle,
   Sparkles,
@@ -100,9 +99,11 @@ export default function Register() {
       <div className="relative z-10 w-full lg:w-[55%] xl:w-[58%] flex flex-col justify-between p-8 sm:p-12 lg:p-16 text-white min-h-[430px] lg:min-h-screen">
         {/* Logo Header */}
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-[#F8F8F7] flex items-center justify-center shadow-lg">
-            <GraduationCap size={24} className="text-[#0A0A0A]" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="Logo e-SiRPL"
+            className="w-11 h-11 rounded-xl object-contain bg-[#F8F8F7] p-1.5 shadow-lg shrink-0"
+          />
           <div>
             <h1 className="text-lg font-bold tracking-tight leading-none">
               e-SiRPL

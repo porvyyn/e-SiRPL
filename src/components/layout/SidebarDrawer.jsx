@@ -1,6 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  GraduationCap,
   Home,
   BookOpen,
   FileText,
@@ -58,9 +57,11 @@ export default function SidebarDrawer({ open, onClose, role }) {
         {/* Header with close button */}
         <div className="flex items-center justify-between px-4 py-4 border-b border-neutral-200">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#0A0A0A] flex items-center justify-center">
-              <GraduationCap size={16} className="text-[#D9F99D]" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="Logo e-SiRPL"
+              className="w-8 h-8 rounded-xl object-contain bg-[#F8F8F7] p-1 border border-neutral-200/80 shrink-0"
+            />
             <span className="font-bold text-[#0A0A0A] text-sm">e-SiRPL</span>
           </div>
           <button

@@ -59,12 +59,11 @@ export default function GuruLogin() {
       <div className="w-full max-w-md bg-[#F8F8F7] rounded-[28px] shadow-2xl p-7 sm:p-10 border border-white/10">
         <div className="flex items-center justify-between mb-7">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#0A0A0A] flex items-center justify-center shrink-0">
-              <span className="text-sm font-extrabold tracking-tight leading-none">
-                <span className="text-white">e</span>
-                <span className="text-[#D9F99D]">S</span>
-              </span>
-            </div>
+            <img
+              src="/logo.png"
+              alt="Logo e-SiRPL"
+              className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-neutral-200 shrink-0"
+            />
             <div>
               <p className="text-sm font-extrabold text-[#0A0A0A] leading-none">
                 e-SiRPL

@@ -38,14 +38,13 @@ export default function Sidebar({ role }) {
   return (
     <aside className="hidden md:flex fixed inset-y-0 left-0 w-64 flex-col justify-between bg-white border-r border-neutral-200/80 px-5 py-7 z-40 select-none">
       <div>
-        {/* Brand Logo eS */}
+        {/* Brand Logo */}
         <div className="flex items-center gap-3.5 px-1 mb-9">
-          <div className="w-11 h-11 rounded-full bg-[#0A0A0A] flex items-center justify-center shrink-0 shadow-xs">
-            <span className="text-base font-extrabold tracking-tight leading-none">
-              <span className="text-white">e</span>
-              <span className="text-[#D9F99D]">S</span>
-            </span>
-          </div>
+          <img
+            src="/logo.png"
+            alt="Logo e-SiRPL"
+            className="w-11 h-11 rounded-xl object-contain bg-[#F8F8F7] p-1 border border-neutral-200/80 shrink-0 shadow-xs"
+          />
           <div className="leading-none">
             <p className="text-lg font-extrabold tracking-tight text-neutral-900">
               e-SiRPL
