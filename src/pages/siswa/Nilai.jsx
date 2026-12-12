@@ -27,6 +27,8 @@ export default function SiswaNilai() {
   const [loading, setLoading] = useState(true);
   const [kuisNilai, setKuisNilai] = useState([]);
   const [tugasNilai, setTugasNilai] = useState([]);
+  const [selectedMonth, setSelectedMonth] = useState(null);
+  const [jenisFilter, setJenisFilter] = useState('SEMUA');
   const [stats, setStats] = useState({
     avgKuis: null,
     avgTugas: null,
@@ -182,6 +184,11 @@ export default function SiswaNilai() {
         ? 'STABIL'
         : 'PERLU LATIHAN';
 
+  const filteredRows = useMemo(() => {
+    if (jenisFilter === 'SEMUA') return aktivitasRows;
+    return aktivitasRows.filter((r) => r.jenis === jenisFilter);
+  }, [aktivitasRows, jenisFilter]);
+
   if (loading) {
     return (
       <AppLayout title="Nilai">
@@ -192,7 +199,7 @@ export default function SiswaNilai() {
 
   return (
     <AppLayout title="Nilai">
-      <div className="space-y-6 font-sans text-neutral-900">
+      <div className="space-y-6 font-sans text-[#0A0A0A]">
         {/* Baris Atas: Kartu Rata-Rata Nilai (Hitam) + Performa Semester (Putih) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Kartu Rata-Rata Nilai */}
@@ -207,7 +214,7 @@ export default function SiswaNilai() {
               </p>
             </div>
 
-            <p className="text-[11px] font-bold tracking-[0.14em] text-neutral-200 uppercase">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-[#D9F99D] uppercase">
               {trendLabel}
             </p>
           </div>
@@ -215,37 +222,74 @@ export default function SiswaNilai() {
           {/* Kartu Performa Semester */}
           <div className="lg:col-span-8 rounded-[24px] bg-white border border-neutral-200/90 p-6 sm:p-8 flex flex-col justify-between min-h-[235px]">
             <div className="flex items-center justify-between gap-3 mb-6">
-              <p className="text-xs sm:text-sm font-extrabold tracking-[0.16em] text-neutral-900 uppercase">
-                PERFORMA SEMESTER
-              </p>
-              <span className="px-3.5 py-1 rounded-full bg-[#D9F99D] text-[#1A2E05] text-[10px] font-extrabold tracking-widest uppercase">
-                {statusBadgeText}
+              <div>
+                <p className="text-xs sm:text-sm font-extrabold tracking-[0.16em] text-[#0A0A0A] uppercase">
+                  PERFORMA SEMESTER
+                </p>
+                {selectedMonth && (
+                  <p className="text-xs font-semibold text-neutral-500 mt-1">
+                    {selectedMonth.label}: Nilai {selectedMonth.value}
+                  </p>
+                )}
+              </div>
+              <span className="px-3.5 py-1 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-[10px] font-extrabold tracking-widest uppercase">
+                {selectedMonth ? `${selectedMonth.label} · ${selectedMonth.value}` : statusBadgeText}
               </span>
             </div>
 
             {/* Grafik Batang 7 Bulan (JUL - JAN) */}
             <div className="grid grid-cols-7 gap-2.5 sm:gap-3.5 items-end pt-2">
-              {monthlyBars.map((bar) => (
-                <div key={bar.label} className="flex flex-col items-center gap-2.5">
-                  <div className="w-full h-28 sm:h-32 border-x border-neutral-200/80 flex items-end px-0.5">
-                    <div
-                      className="w-full bg-[#0A0A0A] transition-all duration-700"
-                      style={{ height: `${bar.value}%` }}
-                      title={`${bar.label}: ${bar.value}`}
-                    />
-                  </div>
-                  <span className="text-[10px] font-bold tracking-wider text-neutral-600 h-3.5">
-                    {bar.showLabel ? bar.label : ''}
-                  </span>
-                </div>
-              ))}
+              {monthlyBars.map((bar) => {
+                const active = selectedMonth?.label === bar.label;
+                return (
+                  <button
+                    key={bar.label}
+                    type="button"
+                    onClick={() => setSelectedMonth(active ? null : bar)}
+                    className="flex flex-col items-center gap-2.5 group cursor-pointer focus:outline-none"
+                    title={`${bar.label}: ${bar.value}`}
+                  >
+                    <div className="w-full h-28 sm:h-32 border-x border-neutral-200/80 flex items-end px-0.5">
+                      <div
+                        className={`w-full transition-all duration-500 ${
+                          active
+                            ? 'bg-[#D9F99D] border border-[#0A0A0A]'
+                            : 'bg-[#0A0A0A] group-hover:bg-[#D9F99D]'
+                        }`}
+                        style={{ height: `${bar.value}%` }}
+                      />
+                    </div>
+                    <span className={`text-[10px] font-bold tracking-wider h-3.5 ${active ? 'text-[#0A0A0A]' : 'text-neutral-500'}`}>
+                      {bar.showLabel || active ? bar.label : ''}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
 
+        {/* Filter Aktivitas */}
+        <div className="flex items-center gap-2">
+          {['SEMUA', 'KUIS', 'TUGAS'].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setJenisFilter(tab)}
+              className={`px-4 py-2 rounded-full text-[11px] font-extrabold tracking-widest uppercase transition active:scale-95 cursor-pointer ${
+                jenisFilter === tab
+                  ? 'bg-[#0A0A0A] text-[#D9F99D]'
+                  : 'bg-white text-[#0A0A0A] border border-neutral-200 hover:bg-[#D9F99D]/50'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
         {/* Tabel Rekap Aktivitas (AKTIVITAS | JENIS | NILAI | CATATAN GURU) */}
         <div className="rounded-[24px] bg-white border border-neutral-200/90 overflow-hidden">
-          {aktivitasRows.length === 0 ? (
+          {filteredRows.length === 0 ? (
             <div className="p-8">
               <EmptyState
                 title="Belum ada rekap nilai"
@@ -273,24 +317,24 @@ export default function SiswaNilai() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-200/80">
-                  {aktivitasRows.map((row) => (
+                  {filteredRows.map((row) => (
                     <tr
                       key={row.id}
-                      className="hover:bg-[#F8F8F7]/80 transition-colors"
+                      className="hover:bg-[#F8F8F7] transition-colors"
                     >
-                      <td className="py-5 px-6 font-bold text-sm sm:text-base text-neutral-900">
+                      <td className="py-5 px-6 font-bold text-sm sm:text-base text-[#0A0A0A]">
                         {row.judul}
                       </td>
-                      <td className="py-5 px-4 text-[11px] font-extrabold tracking-wider text-neutral-800 uppercase">
+                      <td className="py-5 px-4 text-[11px] font-extrabold tracking-wider text-[#0A0A0A] uppercase">
                         {row.jenis}
                       </td>
                       <td className="py-5 px-4 text-center">
                         {row.nilai != null ? (
-                          <span className="text-lg sm:text-xl font-extrabold text-neutral-900">
+                          <span className="inline-block px-3 py-1 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-base sm:text-lg font-extrabold">
                             {row.nilai}
                           </span>
                         ) : (
-                          <span className="inline-block px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-600 text-[11px] font-semibold">
+                          <span className="inline-block px-2.5 py-1 rounded-full bg-[#F8F8F7] border border-neutral-200 text-[#0A0A0A] text-[11px] font-semibold">
                             Proses
                           </span>
                         )}

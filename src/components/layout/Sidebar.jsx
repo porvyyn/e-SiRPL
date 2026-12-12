@@ -32,7 +32,7 @@ export default function Sidebar({ role }) {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login');
+    navigate(role === 'guru' ? '/guru/login' : '/login');
   };
 
   return (
@@ -43,7 +43,7 @@ export default function Sidebar({ role }) {
           <div className="w-11 h-11 rounded-full bg-[#0A0A0A] flex items-center justify-center shrink-0 shadow-xs">
             <span className="text-base font-extrabold tracking-tight leading-none">
               <span className="text-white">e</span>
-              <span className="text-[#84CC16]">S</span>
+              <span className="text-[#D9F99D]">S</span>
             </span>
           </div>
           <div className="leading-none">
@@ -68,9 +68,9 @@ export default function Sidebar({ role }) {
               key={to}
               to={to}
               className={({ isActive }) =>
-                `group flex items-center gap-3.5 px-4 py-3 rounded-full text-xs font-bold tracking-wider transition-all ${isActive
-                  ? 'bg-[#0A0A0A] text-white shadow-sm'
-                  : 'text-neutral-800 hover:bg-neutral-100'
+                `group flex items-center gap-3.5 px-4 py-3 rounded-full text-xs font-bold tracking-wider transition-all active:scale-[0.98] ${isActive
+                  ? 'bg-[#0A0A0A] text-[#D9F99D] shadow-sm'
+                  : 'text-neutral-800 hover:bg-[#F8F8F7]'
                 }`
               }
             >
@@ -79,7 +79,7 @@ export default function Sidebar({ role }) {
                   <Icon
                     size={17}
                     strokeWidth={2}
-                    className={isActive ? 'text-white' : 'text-neutral-800'}
+                    className={isActive ? 'text-[#D9F99D]' : 'text-neutral-800'}
                   />
                   <span>{label}</span>
                 </>
@@ -93,7 +93,7 @@ export default function Sidebar({ role }) {
       <button
         type="button"
         onClick={handleLogout}
-        className="flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-bold tracking-wider text-neutral-500 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+        className="flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-bold tracking-wider text-neutral-600 hover:text-[#0A0A0A] hover:bg-[#D9F99D] transition-all active:scale-[0.98] cursor-pointer"
       >
         <LogOut size={16} />
         <span>KELUAR</span>

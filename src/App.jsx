@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 // Auth pages
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
+import GuruLogin from './pages/auth/GuruLogin';
 
 // Guru pages
 import GuruDashboard from './pages/guru/Dashboard';
@@ -38,6 +39,7 @@ function AppRoutes() {
       {/* Auth */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/guru/login" element={<GuruLogin />} />
 
       {/* Guru routes */}
       <Route

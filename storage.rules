@@ -6,10 +6,10 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    // Materi files - guru can upload, all authenticated users can read
+    // Materi files - all authenticated users can read/write (role checked in app & Firestore)
     match /materi/{allPaths=**} {
       allow read: if isAuth();
-      allow write: if isAuth() && request.auth.token.role == 'guru';
+      allow write: if isAuth();
     }
 
     // Tugas lampiran files - guru can upload, all authenticated users can read

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   collection,
   query,
@@ -31,8 +32,14 @@ export default function SiswaMateri() {
     orderBy('createdAt', 'desc'),
   ]);
 
+  const [searchParams] = useSearchParams();
   const [progresMap, setProgresMap] = useState({});
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
+
+  useEffect(() => {
+    const q = searchParams.get('q') || '';
+    if (q) setSearch(q);
+  }, [searchParams]);
   const [activeFilter, setActiveFilter] = useState('SEMUA');
   const [marking, setMarking] = useState(null);
   const [selectedMateri, setSelectedMateri] = useState(null);
@@ -41,6 +48,15 @@ export default function SiswaMateri() {
     if (!currentUser) return;
     fetchProgres();
   }, [currentUser, materiList]);
+
+  useEffect(() => {
+    if (!selectedMateri) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedMateri(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedMateri]);
 
   async function fetchProgres() {
     if (!currentUser || materiList.length === 0) return;
@@ -172,9 +188,9 @@ export default function SiswaMateri() {
                   key={tab}
                   type="button"
                   onClick={() => setActiveFilter(tab)}
-                  className={`px-4 py-2 rounded-full text-[11px] font-bold tracking-wider uppercase whitespace-nowrap transition cursor-pointer ${active
-                      ? 'bg-[#0A0A0A] text-white'
-                      : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-100'
+                  className={`px-4 py-2 rounded-full text-[11px] font-bold tracking-wider uppercase whitespace-nowrap transition active:scale-95 cursor-pointer ${active
+                      ? 'bg-[#0A0A0A] text-[#D9F99D]'
+                      : 'bg-white text-[#0A0A0A] border border-neutral-200 hover:bg-[#D9F99D]/50'
                     }`}
                 >
                   {tab}
@@ -239,16 +255,25 @@ export default function SiswaMateri() {
               return (
                 <div
                   key={m.id}
-                  className={`rounded-[24px] p-6 sm:p-7 flex flex-col justify-between gap-6 transition ${isLimeCard
-                      ? 'bg-[#A3E635] text-neutral-950 border border-[#84CC16]'
-                      : 'bg-white text-neutral-900 border border-neutral-200/90'
+                  onClick={() => handleBukaMateri(m)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleBukaMateri(m);
+                    }
+                  }}
+                  className={`rounded-[24px] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${isLimeCard
+                      ? 'bg-[#D9F99D] text-[#0A0A0A] border border-[#0A0A0A]/15'
+                      : 'bg-white text-[#0A0A0A] border border-neutral-200/90 hover:border-[#0A0A0A]/30'
                     }`}
                 >
                   {/* Top Bar: Nomor & Badge Status */}
                   <div>
                     <div className="flex items-center justify-between gap-3 mb-4">
                       <span
-                        className={`text-xs font-mono font-bold tracking-wider ${isLimeCard ? 'text-neutral-900/80' : 'text-neutral-400'
+                        className={`text-xs font-mono font-bold tracking-wider ${isLimeCard ? 'text-[#0A0A0A]/80' : 'text-neutral-400'
                           }`}
                       >
                         {String(idx + 1).padStart(2, '0')}
@@ -256,10 +281,10 @@ export default function SiswaMateri() {
 
                       <span
                         className={`px-3 py-1 rounded-full text-[10px] font-extrabold tracking-widest uppercase ${isLimeCard
-                            ? 'bg-neutral-950/15 text-neutral-950'
+                            ? 'bg-[#0A0A0A]/15 text-[#0A0A0A]'
                             : selesai
-                              ? 'bg-neutral-950 text-white'
-                              : 'bg-[#ECFCCB] text-[#3F6212]'
+                              ? 'bg-[#0A0A0A] text-[#D9F99D]'
+                              : 'bg-[#D9F99D] text-[#0A0A0A]'
                           }`}
                       >
                         {statusLabel}
@@ -271,7 +296,7 @@ export default function SiswaMateri() {
                       <BookOpen
                         size={26}
                         strokeWidth={1.75}
-                        className={isLimeCard ? 'text-neutral-950' : 'text-neutral-900'}
+                        className="text-[#0A0A0A]"
                       />
                     </div>
 
@@ -280,7 +305,7 @@ export default function SiswaMateri() {
                       {m.judul}
                     </h3>
                     <p
-                      className={`text-[11px] font-bold tracking-wider uppercase mt-1.5 ${isLimeCard ? 'text-neutral-900/75' : 'text-neutral-400'
+                      className={`text-[11px] font-bold tracking-wider uppercase mt-1.5 ${isLimeCard ? 'text-[#0A0A0A]/70' : 'text-neutral-400'
                         }`}
                     >
                       {metaInfo}
@@ -290,11 +315,11 @@ export default function SiswaMateri() {
                   {/* Progress Bar & Tombol Aksi */}
                   <div className="space-y-4">
                     <div
-                      className={`w-full h-1.5 rounded-full overflow-hidden ${isLimeCard ? 'bg-neutral-950/20' : 'bg-neutral-200'
+                      className={`w-full h-1.5 rounded-full overflow-hidden ${isLimeCard ? 'bg-[#0A0A0A]/20' : 'bg-[#F8F8F7]'
                         }`}
                     >
                       <div
-                        className={`h-full rounded-full transition-all duration-500 ${isLimeCard ? 'bg-neutral-950' : 'bg-[#84CC16]'
+                        className={`h-full rounded-full transition-all duration-500 ${isLimeCard ? 'bg-[#0A0A0A]' : 'bg-[#0A0A0A]'
                           }`}
                         style={{ width: `${pct}%` }}
                       />
@@ -302,10 +327,13 @@ export default function SiswaMateri() {
 
                     <button
                       type="button"
-                      onClick={() => handleBukaMateri(m)}
-                      className={`w-full rounded-xl py-3.5 px-5 flex items-center justify-between text-xs font-extrabold tracking-wider uppercase transition cursor-pointer ${isLimeCard
-                          ? 'bg-[#B9F154] hover:bg-[#C7F772] text-neutral-950 border border-neutral-950/15'
-                          : 'bg-[#F8F8F7] hover:bg-neutral-100 text-neutral-900 border border-neutral-200'
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleBukaMateri(m);
+                      }}
+                      className={`w-full rounded-xl py-3.5 px-5 flex items-center justify-between text-xs font-extrabold tracking-wider uppercase transition active:scale-[0.98] cursor-pointer ${isLimeCard
+                          ? 'bg-[#0A0A0A] hover:bg-neutral-800 text-[#D9F99D]'
+                          : 'bg-[#F8F8F7] hover:bg-[#D9F99D] text-[#0A0A0A] border border-neutral-200'
                         }`}
                     >
                       <span>{actionLabel}</span>
@@ -321,14 +349,20 @@ export default function SiswaMateri() {
 
       {/* Modal Detail Materi */}
       {selectedMateri && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-xl rounded-[26px] bg-white border border-neutral-200 p-6 sm:p-7 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 bg-[#0A0A0A]/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setSelectedMateri(null)}
+        >
+          <div
+            className="w-full max-w-xl rounded-[26px] bg-[#F8F8F7] border border-neutral-200 p-6 sm:p-7 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <span className="inline-block px-3 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212] text-[10px] font-bold uppercase tracking-wider mb-2">
+                <span className="inline-block px-3 py-1 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-[10px] font-bold uppercase tracking-wider mb-2">
                   {selectedMateri.kategori || 'Materi'}
                 </span>
-                <h3 className="text-xl font-bold text-neutral-900">
+                <h3 className="text-xl font-bold text-[#0A0A0A]">
                   {selectedMateri.judul}
                 </h3>
                 {selectedMateri.createdAt && (
@@ -368,6 +402,7 @@ export default function SiswaMateri() {
                   href={selectedMateri.fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  download={selectedMateri.fileUrl.startsWith('data:') ? (selectedMateri.fileName || 'materi') : undefined}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-bold"
                 >
                   <ExternalLink size={14} />
@@ -391,7 +426,7 @@ export default function SiswaMateri() {
                 type="button"
                 onClick={() => handleTandaiSelesai(selectedMateri)}
                 disabled={marking === selectedMateri.id}
-                className="ml-auto inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0A0A0A] hover:bg-neutral-800 text-white text-xs font-bold cursor-pointer"
+                className="ml-auto inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0A0A0A] hover:bg-neutral-800 text-[#D9F99D] text-xs font-bold active:scale-95 transition cursor-pointer"
               >
                 <CheckCircle2 size={14} />
                 {progresMap[selectedMateri.id]?.selesai

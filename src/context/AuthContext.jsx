@@ -70,7 +70,7 @@ export function AuthProvider({ children }) {
     if (profile) {
       setUserProfile(profile);
     }
-    return user;
+    return { user, profile };
   }
 
   async function loginWithGoogle(selectedRole = 'siswa') {

@@ -11,7 +11,7 @@ export default function ProtectedRoute({ children, role }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#EDE9FE] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F8F8F7] flex items-center justify-center">
         <LoadingSpinner size="lg" text="Memuat aplikasi..." />
       </div>
     );

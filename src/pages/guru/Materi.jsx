@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   collection,
   addDoc,
@@ -6,13 +7,10 @@ import {
   deleteDoc,
   doc,
   serverTimestamp,
-  query,
   orderBy,
 } from 'firebase/firestore';
 import {
   ref,
-  uploadBytesResumable,
-  getDownloadURL,
   deleteObject,
 } from 'firebase/storage';
 import {
@@ -23,8 +21,8 @@ import {
   FileText,
   Play,
   Upload,
-  X,
   Loader,
+  Search,
 } from 'lucide-react';
 const Youtube = Play;
 import { db, storage } from '../../config/firebase';
@@ -32,10 +30,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useCollection } from '../../hooks/useFirestore';
 import AppLayout from '../../components/layout/AppLayout';
 import Modal from '../../components/ui/Modal';
-import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import { formatDate } from '../../utils/dateUtils';
+import { uploadFileWithFallback } from '../../utils/storageUtils';
 
 const KATEGORI_OPTIONS = [
   'Pemrograman Dasar',
@@ -68,6 +66,14 @@ export default function GuruMateri() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
+  const [activeCategory, setActiveCategory] = useState('SEMUA');
+
+  useEffect(() => {
+    const q = searchParams.get('q') || '';
+    if (q) setSearch(q);
+  }, [searchParams]);
 
   function openCreate() {
     setEditingId(null);
@@ -92,8 +98,10 @@ export default function GuruMateri() {
 
   async function handleSave() {
     if (!form.judul.trim()) return setError('Judul wajib diisi.');
+    if (!currentUser) return setError('Sesi login tidak ditemukan. Silakan masuk ulang.');
     setSaving(true);
     setError('');
+    setUploadProgress(0);
 
     try {
       let fileUrl = editingId
@@ -103,22 +111,15 @@ export default function GuruMateri() {
         ? (materiList.find((m) => m.id === editingId)?.fileName ?? '')
         : '';
 
-      // Upload file if selected
       if (file) {
-        const storageRef = ref(storage, `materi/${currentUser.uid}/${Date.now()}_${file.name}`);
-        await new Promise((resolve, reject) => {
-          const task = uploadBytesResumable(storageRef, file);
-          task.on(
-            'state_changed',
-            (snap) => setUploadProgress(Math.round((snap.bytesTransferred / snap.totalBytes) * 100)),
-            reject,
-            async () => {
-              fileUrl = await getDownloadURL(task.snapshot.ref);
-              fileName = file.name;
-              resolve();
-            }
-          );
-        });
+        const uploaded = await uploadFileWithFallback(
+          storage,
+          `materi/${currentUser.uid}/${Date.now()}_${file.name}`,
+          file,
+          setUploadProgress
+        );
+        fileUrl = uploaded.url;
+        fileName = uploaded.name;
       }
 
       const data = {
@@ -141,10 +142,15 @@ export default function GuruMateri() {
       }
 
       setModalOpen(false);
+      setFile(null);
       setUploadProgress(0);
     } catch (err) {
-      console.error(err);
-      setError('Gagal menyimpan materi. Coba lagi.');
+      console.error('Error simpan materi:', err);
+      if (err?.code === 'permission-denied') {
+        setError('Akses ditolak Firestore. Pastikan akun ini terdaftar dengan role guru.');
+      } else {
+        setError(err?.message || 'Gagal menyimpan materi. Coba lagi.');
+      }
     } finally {
       setSaving(false);
     }
@@ -152,11 +158,13 @@ export default function GuruMateri() {
 
   async function handleDelete(materi) {
     try {
-      if (materi.fileUrl) {
+      if (materi.fileUrl && materi.fileUrl.startsWith('http')) {
         try {
           const fileRef = ref(storage, materi.fileUrl);
           await deleteObject(fileRef);
-        } catch (_) {}
+        } catch {
+          // ignore storage cleanup failure
+        }
       }
       await deleteDoc(doc(db, 'materi', materi.id));
     } catch (err) {
@@ -165,21 +173,65 @@ export default function GuruMateri() {
     setDeleteModal(null);
   }
 
+  const categories = ['SEMUA', ...Array.from(new Set(materiList.map((m) => m.kategori).filter(Boolean)))];
+  const filteredMateri = materiList.filter((m) => {
+    const matchCat = activeCategory === 'SEMUA' || m.kategori === activeCategory;
+    const matchSearch =
+      !search.trim() ||
+      m.judul?.toLowerCase().includes(search.toLowerCase()) ||
+      m.deskripsi?.toLowerCase().includes(search.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
   return (
     <AppLayout title="Manajemen Materi">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
-          <p className="text-sm text-gray-500">{materiList.length} materi tersedia</p>
+          <p className="text-sm text-neutral-500">{filteredMateri.length} dari {materiList.length} materi tersedia</p>
         </div>
-        <button className="btn-primary" onClick={openCreate}>
-          <Plus size={16} />
-          Tambah Materi
-        </button>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-2 bg-white border border-neutral-200 focus-within:border-[#0A0A0A] rounded-full px-3.5 py-2 w-full sm:w-56 transition">
+            <Search size={14} className="text-neutral-400 shrink-0" />
+            <input
+              type="text"
+              placeholder="Cari materi..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="bg-transparent text-xs sm:text-sm text-[#0A0A0A] placeholder-neutral-400 outline-none flex-1 min-w-0"
+            />
+          </div>
+          <button className="btn-primary" onClick={openCreate}>
+            <Plus size={16} />
+            Tambah Materi
+          </button>
+        </div>
       </div>
+
+      {materiList.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-5">
+          {categories.map((cat) => {
+            const active = activeCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setActiveCategory(cat)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                  active
+                    ? 'bg-[#0A0A0A] text-[#D9F99D]'
+                    : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-[#D9F99D]/50'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {loading ? (
         <LoadingSpinner />
-      ) : materiList.length === 0 ? (
+      ) : filteredMateri.length === 0 ? (
         <div className="card">
           <EmptyState
             title="Belum ada materi"
@@ -194,23 +246,27 @@ export default function GuruMateri() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {materiList.map((m) => (
+          {filteredMateri.map((m) => (
             <div key={m.id} className="card flex flex-col gap-3">
               {/* Top */}
               <div className="flex items-start justify-between gap-2">
-                <div className="w-11 h-11 rounded-2xl bg-[#EDE9FE] flex items-center justify-center shrink-0">
-                  <BookOpen size={20} className="text-[#6D5DF6]" />
+                <div className="w-11 h-11 rounded-2xl bg-[#D9F99D] flex items-center justify-center shrink-0">
+                  <BookOpen size={20} className="text-[#0A0A0A]" />
                 </div>
                 <div className="flex gap-1.5 ml-auto">
                   <button
+                    type="button"
                     onClick={() => openEdit(m)}
-                    className="w-8 h-8 rounded-lg bg-[#EDE9FE] hover:bg-[#DDD6FE] flex items-center justify-center text-[#6D5DF6] transition-colors"
+                    aria-label="Edit materi"
+                    className="w-8 h-8 rounded-lg bg-[#F8F8F7] border border-neutral-200 hover:bg-[#D9F99D] flex items-center justify-center text-[#0A0A0A] transition-colors cursor-pointer active:scale-95"
                   >
                     <Edit2 size={14} />
                   </button>
                   <button
+                    type="button"
                     onClick={() => setDeleteModal(m)}
-                    className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center text-red-500 transition-colors"
+                    aria-label="Hapus materi"
+                    className="w-8 h-8 rounded-lg bg-[#F8F8F7] border border-neutral-200 hover:bg-[#0A0A0A] hover:text-[#D9F99D] flex items-center justify-center text-[#0A0A0A] transition-colors cursor-pointer active:scale-95"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -220,22 +276,23 @@ export default function GuruMateri() {
               {/* Content */}
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs bg-[#EDE9FE] text-[#6D5DF6] font-medium px-2 py-0.5 rounded-full">
+                  <span className="text-xs bg-[#D9F99D] text-[#0A0A0A] font-semibold px-2.5 py-0.5 rounded-full">
                     {m.kategori}
                   </span>
                 </div>
-                <h3 className="font-bold text-[#1e1b4b] mb-1 leading-snug">{m.judul}</h3>
-                <p className="text-sm text-gray-500 line-clamp-2">{m.deskripsi}</p>
+                <h3 className="font-bold text-[#0A0A0A] mb-1 leading-snug">{m.judul}</h3>
+                <p className="text-sm text-neutral-500 line-clamp-2">{m.deskripsi}</p>
               </div>
 
               {/* Footer */}
-              <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+              <div className="flex items-center gap-2 pt-2 border-t border-neutral-100">
                 {m.fileUrl && (
                   <a
                     href={m.fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs text-[#6D5DF6] hover:underline"
+                    download={m.fileUrl.startsWith('data:') ? (m.fileName || 'materi') : undefined}
+                    className="flex items-center gap-1 text-xs font-semibold text-[#0A0A0A] hover:underline"
                   >
                     <FileText size={12} />
                     {m.fileName || 'Unduh File'}
@@ -246,13 +303,13 @@ export default function GuruMateri() {
                     href={m.videoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs text-red-500 hover:underline"
+                    className="flex items-center gap-1 text-xs font-semibold text-[#0A0A0A] hover:underline"
                   >
                     <Youtube size={12} />
                     Video
                   </a>
                 )}
-                <span className="ml-auto text-xs text-gray-400">{formatDate(m.createdAt)}</span>
+                <span className="ml-auto text-xs text-neutral-400">{formatDate(m.createdAt)}</span>
               </div>
             </div>
           ))}
@@ -267,11 +324,11 @@ export default function GuruMateri() {
       >
         <div className="space-y-4">
           {error && (
-            <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">{error}</div>
+            <div className="text-sm text-[#D9F99D] bg-[#0A0A0A] border border-[#0A0A0A] rounded-xl p-3">{error}</div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Judul Materi *</label>
+            <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Judul Materi *</label>
             <input
               className="input-field"
               value={form.judul}
@@ -281,7 +338,7 @@ export default function GuruMateri() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Kategori / Topik</label>
+            <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Kategori / Topik</label>
             <select
               className="input-field"
               value={form.kategori}
@@ -294,7 +351,7 @@ export default function GuruMateri() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Deskripsi</label>
+            <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Deskripsi</label>
             <textarea
               className="input-field resize-none"
               rows={3}
@@ -305,9 +362,9 @@ export default function GuruMateri() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Link Video YouTube (opsional)</label>
+            <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Link Video YouTube (opsional)</label>
             <div className="relative">
-              <Youtube size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Youtube size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
               <input
                 className="input-field pl-9"
                 value={form.videoUrl}
@@ -318,15 +375,15 @@ export default function GuruMateri() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">
+            <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">
               Upload File (PDF/Gambar) {editingId && '— kosongkan jika tidak diganti'}
             </label>
-            <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-[#DDD6FE] rounded-xl p-5 cursor-pointer hover:bg-[#F5F3FF] transition-colors">
-              <Upload size={22} className="text-[#6D5DF6]" />
-              <span className="text-sm text-gray-500">
+            <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-neutral-300 rounded-xl p-5 cursor-pointer hover:bg-[#D9F99D]/25 hover:border-[#0A0A0A] transition-colors">
+              <Upload size={22} className="text-[#0A0A0A]" />
+              <span className="text-sm text-neutral-600">
                 {file ? file.name : 'Klik untuk memilih file'}
               </span>
-              <span className="text-xs text-gray-400">PDF, PNG, JPG, GIF (maks 10MB)</span>
+              <span className="text-xs text-neutral-400">PDF, PNG, JPG, GIF (maks 10MB)</span>
               <input
                 type="file"
                 className="sr-only"

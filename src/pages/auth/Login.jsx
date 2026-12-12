@@ -5,8 +5,6 @@ import {
   Lock,
   AlertCircle,
   Sparkles,
-  CheckCircle2,
-  UserCheck,
   ArrowRight,
   AtSign,
   ShieldCheck,
@@ -39,11 +37,11 @@ function GoogleIcon() {
 }
 
 export default function Login() {
-  const [role, setRole] = useState('siswa'); // 'siswa' | 'guru'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [showForgotHint, setShowForgotHint] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -73,8 +71,8 @@ export default function Login() {
 
     setLoading(true);
     try {
-      await login(cleanEmail, password);
-      const targetRole = userProfile?.role || role;
+      const { profile } = await login(cleanEmail, password);
+      const targetRole = profile?.role || 'siswa';
       const dest =
         targetRole === 'guru' ? '/guru/dashboard' : '/siswa/dashboard';
       navigate(dest, { replace: true });
@@ -91,8 +89,8 @@ export default function Login() {
     setError('');
     setGoogleLoading(true);
     try {
-      const { profile } = await loginWithGoogle(role);
-      const targetRole = profile?.role || userProfile?.role || role;
+      const { profile } = await loginWithGoogle('siswa');
+      const targetRole = profile?.role || 'siswa';
       const dest =
         targetRole === 'guru' ? '/guru/dashboard' : '/siswa/dashboard';
       navigate(dest, { replace: true });
@@ -108,7 +106,7 @@ export default function Login() {
   const isBusy = loading || googleLoading;
 
   return (
-    <div className="min-h-screen w-full flex flex-col lg:flex-row relative bg-[#18181b] font-sans overflow-x-hidden">
+    <div className="min-h-screen w-full flex flex-col lg:flex-row relative bg-[#0A0A0A] font-sans overflow-x-hidden">
       {/* Latar Foto Gerbang Sekolah + Gradasi Halus */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <div
@@ -136,15 +134,15 @@ export default function Login() {
         />
       </div>
 
-      {/* BAGIAN KIRI: Branding, Headline & Statistik */}
+      {/* BAGIAN KIRI: Branding & Headline */}
       <div className="relative z-10 w-full lg:w-[55%] xl:w-[58%] flex flex-col justify-between p-8 sm:p-12 lg:p-16 text-white min-h-[430px] lg:min-h-screen">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow-lg">
-            <GraduationCap size={24} className="text-neutral-900" />
+          <div className="w-11 h-11 rounded-xl bg-[#F8F8F7] flex items-center justify-center shadow-lg">
+            <GraduationCap size={24} className="text-[#0A0A0A]" />
           </div>
           <div>
             <h1 className="text-lg font-bold tracking-tight leading-none">
-              EduClass
+              e-SiRPL
             </h1>
             <p className="text-[10px] font-semibold tracking-[0.2em] text-[#D9F99D] mt-1 uppercase">
               LEARN · GROW · ACHIEVE
@@ -153,7 +151,7 @@ export default function Login() {
         </div>
 
         <div className="my-12 lg:my-0 max-w-xl">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-xs font-medium text-white mb-6 shadow-sm">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0A0A0A]/65 backdrop-blur-md border border-white/15 text-xs font-medium text-[#F8F8F7] mb-6 shadow-sm">
             <Sparkles size={14} className="text-[#D9F99D]" />
             <span>Platform pembelajaran SMK Negeri 8 Jakarta</span>
           </div>
@@ -162,33 +160,20 @@ export default function Login() {
             Satu ruang untuk belajar dan berkembang.
           </h2>
 
-          <p className="text-sm sm:text-base text-gray-100 leading-relaxed max-w-md drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
+          <p className="text-sm sm:text-base text-[#F8F8F7]/90 leading-relaxed max-w-md drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
             Terhubung dengan materi, tugas, jadwal, dan seluruh aktivitas sekolah
             dalam satu platform digital.
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 sm:gap-4 max-w-md">
-          <div className="bg-black/55 backdrop-blur-md border border-white/15 rounded-2xl p-4">
-            <p className="text-xl sm:text-2xl font-bold text-white">12K+</p>
-            <p className="text-xs text-gray-300 mt-0.5">Siswa aktif</p>
-          </div>
-          <div className="bg-black/55 backdrop-blur-md border border-white/15 rounded-2xl p-4">
-            <p className="text-xl sm:text-2xl font-bold text-white">480+</p>
-            <p className="text-xs text-gray-300 mt-0.5">Guru terbaik</p>
-          </div>
-          <div className="bg-black/55 backdrop-blur-md border border-white/15 rounded-2xl p-4">
-            <p className="text-xl sm:text-2xl font-bold text-white">98%</p>
-            <p className="text-xs text-gray-300 mt-0.5">Kepuasan pengguna</p>
-          </div>
-        </div>
+        <div className="hidden lg:block" />
       </div>
 
-      {/* BAGIAN KANAN: Panel Form Login */}
+      {/* BAGIAN KANAN: Panel Form Login Siswa */}
       <div className="relative z-10 w-full lg:w-[45%] xl:w-[42%] p-3 sm:p-5 lg:p-6 flex items-center justify-center">
         <div className="w-full h-full bg-[#F8F8F7] rounded-[28px] sm:rounded-[32px] shadow-2xl p-7 sm:p-10 lg:p-12 flex flex-col justify-between">
           <div className="flex justify-end mb-6">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D9F99D] text-[#1A2E05] text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-xs font-semibold">
               <ShieldCheck size={14} />
               Portal resmi sekolah
             </span>
@@ -198,82 +183,15 @@ export default function Login() {
             <p className="text-sm font-medium text-neutral-600 mb-1">
               Selamat datang kembali
             </p>
-            <h2 className="text-3xl font-bold text-neutral-900 tracking-tight">
-              Masuk ke EduClass
+            <h2 className="text-3xl font-bold text-[#0A0A0A] tracking-tight">
+              Masuk ke e-SiRPL
             </h2>
             <p className="text-sm text-neutral-500 mt-1.5 mb-7">
-              Masukkan detail akun untuk melanjutkan.
+              Masukkan detail akun siswa untuk melanjutkan.
             </p>
 
-            {/* Pilihan Role (Siswa / Guru) */}
-            <div className="grid grid-cols-2 gap-3 mb-6">
-              <button
-                type="button"
-                onClick={() => setRole('siswa')}
-                className={`relative flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all ${role === 'siswa'
-                  ? 'bg-white border-neutral-900 shadow-sm ring-1 ring-neutral-900'
-                  : 'bg-white/70 border-neutral-200 hover:bg-white'
-                  }`}
-              >
-                {role === 'siswa' && (
-                  <CheckCircle2
-                    size={16}
-                    className="absolute -top-1.5 -right-1.5 text-neutral-900 bg-white rounded-full"
-                  />
-                )}
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${role === 'siswa'
-                    ? 'bg-neutral-900 text-white'
-                    : 'bg-neutral-100 text-neutral-600'
-                    }`}
-                >
-                  <GraduationCap size={20} />
-                </div>
-                <div>
-                  <p className="text-xs sm:text-sm font-bold text-neutral-900">
-                    Saya Siswa
-                  </p>
-                  <p className="text-[11px] text-neutral-500 leading-tight mt-0.5">
-                    Akses kelas & tugas
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRole('guru')}
-                className={`relative flex items-center gap-3 p-3.5 rounded-2xl border text-left transition-all ${role === 'guru'
-                  ? 'bg-white border-neutral-900 shadow-sm ring-1 ring-neutral-900'
-                  : 'bg-white/70 border-neutral-200 hover:bg-white'
-                  }`}
-              >
-                {role === 'guru' && (
-                  <CheckCircle2
-                    size={16}
-                    className="absolute -top-1.5 -right-1.5 text-neutral-900 bg-white rounded-full"
-                  />
-                )}
-                <div
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${role === 'guru'
-                    ? 'bg-neutral-900 text-white'
-                    : 'bg-neutral-100 text-neutral-600'
-                    }`}
-                >
-                  <UserCheck size={20} />
-                </div>
-                <div>
-                  <p className="text-xs sm:text-sm font-bold text-neutral-900">
-                    Saya Guru
-                  </p>
-                  <p className="text-[11px] text-neutral-500 leading-tight mt-0.5">
-                    Kelola pembelajaran
-                  </p>
-                </div>
-              </button>
-            </div>
-
             {error && (
-              <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-600 rounded-xl p-3 mb-4 text-xs sm:text-sm">
+              <div className="flex items-center gap-2 bg-[#0A0A0A] border border-[#0A0A0A] text-[#D9F99D] rounded-xl p-3 mb-4 text-xs sm:text-sm">
                 <AlertCircle size={16} className="shrink-0" />
                 <span>{error}</span>
               </div>
@@ -281,7 +199,7 @@ export default function Login() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-neutral-800 mb-1.5">
+                <label className="block text-xs font-semibold text-[#0A0A0A] mb-1.5">
                   Email
                 </label>
                 <div className="relative">
@@ -296,14 +214,14 @@ export default function Login() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="demo@educlass.id"
-                    className="w-full bg-white border border-neutral-200 rounded-xl pl-10 pr-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 transition"
+                    placeholder="demo@esirpl.id"
+                    className="w-full bg-white border border-neutral-200 rounded-xl pl-10 pr-4 py-3 text-sm text-[#0A0A0A] placeholder:text-neutral-400 focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-800 mb-1.5">
+                <label className="block text-xs font-semibold text-[#0A0A0A] mb-1.5">
                   Kata sandi
                 </label>
                 <div className="relative">
@@ -319,12 +237,12 @@ export default function Login() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••"
-                    className="w-full bg-white border border-neutral-200 rounded-xl pl-10 pr-14 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 transition"
+                    className="w-full bg-white border border-neutral-200 rounded-xl pl-10 pr-16 py-3 text-sm text-[#0A0A0A] placeholder:text-neutral-400 focus:outline-none focus:border-[#0A0A0A] focus:ring-1 focus:ring-[#0A0A0A] transition"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-neutral-600 hover:text-neutral-900"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-xs font-semibold text-[#0A0A0A] hover:bg-[#D9F99D] transition cursor-pointer"
                   >
                     {showPass ? 'Tutup' : 'Lihat'}
                   </button>
@@ -337,27 +255,34 @@ export default function Login() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-4 h-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900"
+                    className="w-4 h-4 rounded border-neutral-300 accent-[#0A0A0A] cursor-pointer"
                   />
                   <span className="text-xs text-neutral-600">Ingat saya</span>
                 </label>
 
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-semibold text-neutral-800 hover:underline"
+                <button
+                  type="button"
+                  onClick={() => setShowForgotHint((v) => !v)}
+                  className="text-xs font-semibold text-[#0A0A0A] hover:underline cursor-pointer"
                 >
                   Lupa kata sandi?
-                </Link>
+                </button>
               </div>
+
+              {showForgotHint && (
+                <div className="rounded-xl bg-[#D9F99D] border border-[#0A0A0A]/15 p-3 text-xs text-[#0A0A0A] leading-relaxed">
+                  Silakan hubungi wali kelas / admin e-SiRPL untuk reset kata sandi, atau masuk menggunakan akun Google sekolah yang terdaftar.
+                </div>
+              )}
 
               <button
                 type="submit"
                 disabled={isBusy}
-                className="w-full bg-[#0A0A0A] hover:bg-neutral-800 disabled:bg-neutral-400 text-white font-semibold text-sm rounded-xl py-3.5 px-4 flex items-center justify-center gap-2 transition cursor-pointer mt-2 shadow-sm"
+                className="w-full bg-[#0A0A0A] hover:bg-neutral-800 disabled:bg-neutral-400 text-[#F8F8F7] font-semibold text-sm rounded-xl py-3.5 px-4 flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer mt-2 shadow-sm"
               >
                 {loading ? (
                   <>
-                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-white/40 border-t-[#D9F99D] rounded-full animate-spin" />
                     <span>Memproses...</span>
                   </>
                 ) : (
@@ -385,11 +310,11 @@ export default function Login() {
               type="button"
               onClick={handleGoogleLogin}
               disabled={isBusy}
-              className="w-full bg-white hover:bg-neutral-50 disabled:bg-neutral-100 text-neutral-900 font-semibold text-sm rounded-xl py-3 px-4 border border-neutral-200 flex items-center justify-center gap-2.5 transition cursor-pointer shadow-2xs"
+              className="w-full bg-white hover:bg-[#D9F99D]/45 disabled:bg-neutral-100 text-[#0A0A0A] font-semibold text-sm rounded-xl py-3 px-4 border border-neutral-200 hover:border-[#0A0A0A] flex items-center justify-center gap-2.5 transition active:scale-[0.98] cursor-pointer shadow-2xs"
             >
               {googleLoading ? (
                 <>
-                  <span className="w-4 h-4 border-2 border-neutral-300 border-t-neutral-900 rounded-full animate-spin" />
+                  <span className="w-4 h-4 border-2 border-neutral-300 border-t-[#0A0A0A] rounded-full animate-spin" />
                   <span>Menghubungkan ke Google...</span>
                 </>
               ) : (
@@ -404,7 +329,7 @@ export default function Login() {
               Belum punya akun?{' '}
               <Link
                 to="/register"
-                className="text-neutral-900 font-bold hover:underline"
+                className="text-[#0A0A0A] font-bold hover:underline"
               >
                 Daftar sekarang
               </Link>

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   collection,
   addDoc,
@@ -12,11 +13,6 @@ import {
   getDocs,
 } from 'firebase/firestore';
 import {
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-} from 'firebase/storage';
-import {
   Plus,
   Edit2,
   Trash2,
@@ -25,10 +21,11 @@ import {
   Clock,
   Download,
   Users,
-  Star,
   Upload,
+  Search,
 } from 'lucide-react';
 import { db, storage } from '../../config/firebase';
+import { uploadFileWithFallback } from '../../utils/storageUtils';
 import { useAuth } from '../../context/AuthContext';
 import { useCollection } from '../../hooks/useFirestore';
 import AppLayout from '../../components/layout/AppLayout';
@@ -57,6 +54,14 @@ export default function GuruTugas() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
+  const [filterStatus, setFilterStatus] = useState('SEMUA');
+
+  useEffect(() => {
+    const q = searchParams.get('q') || '';
+    if (q) setSearch(q);
+  }, [searchParams]);
 
   // Submisi state
   const [submisiList, setSubmisiList] = useState([]);
@@ -108,27 +113,24 @@ export default function GuruTugas() {
   async function handleSave() {
     if (!form.judul.trim()) return setError('Judul wajib diisi.');
     if (!form.deadline) return setError('Deadline wajib diisi.');
+    if (!currentUser) return setError('Sesi login tidak ditemukan.');
     setSaving(true);
     setError('');
+    setUploadProgress(0);
 
     try {
       let lampiranUrl = editingId ? (tugasList.find((t) => t.id === editingId)?.lampiranUrl ?? '') : '';
       let lampiranName = editingId ? (tugasList.find((t) => t.id === editingId)?.lampiranName ?? '') : '';
 
       if (file) {
-        const storageRef = ref(storage, `tugas/${currentUser.uid}/${Date.now()}_${file.name}`);
-        await new Promise((resolve, reject) => {
-          const task = uploadBytesResumable(storageRef, file);
-          task.on('state_changed',
-            (snap) => setUploadProgress(Math.round((snap.bytesTransferred / snap.totalBytes) * 100)),
-            reject,
-            async () => {
-              lampiranUrl = await getDownloadURL(task.snapshot.ref);
-              lampiranName = file.name;
-              resolve();
-            }
-          );
-        });
+        const uploaded = await uploadFileWithFallback(
+          storage,
+          `tugas/${currentUser.uid}/${Date.now()}_${file.name}`,
+          file,
+          setUploadProgress
+        );
+        lampiranUrl = uploaded.url;
+        lampiranName = uploaded.name;
       }
 
       const data = {
@@ -147,10 +149,11 @@ export default function GuruTugas() {
       }
 
       setModalOpen(false);
+      setFile(null);
       setUploadProgress(0);
     } catch (err) {
       console.error(err);
-      setError('Gagal menyimpan tugas.');
+      setError(err?.message || 'Gagal menyimpan tugas.');
     } finally {
       setSaving(false);
     }
@@ -187,18 +190,62 @@ export default function GuruTugas() {
     setDeleteModal(null);
   }
 
+  const filteredTugas = tugasList.filter((t) => {
+    const passed = timeRemaining(t.deadline) === 'Sudah lewat';
+    const matchStatus =
+      filterStatus === 'SEMUA' ||
+      (filterStatus === 'AKTIF' && !passed) ||
+      (filterStatus === 'LEWAT' && passed);
+    const matchSearch =
+      !search.trim() ||
+      t.judul?.toLowerCase().includes(search.toLowerCase()) ||
+      t.deskripsi?.toLowerCase().includes(search.toLowerCase());
+    return matchStatus && matchSearch;
+  });
+
   return (
     <AppLayout title="Manajemen Tugas">
-      <div className="flex items-center justify-between mb-6">
-        <p className="text-sm text-gray-500">{tugasList.length} tugas tersedia</p>
-        <button className="btn-primary" onClick={openCreate}>
-          <Plus size={16} /> Buat Tugas
-        </button>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <p className="text-sm text-neutral-500">{filteredTugas.length} dari {tugasList.length} tugas tersedia</p>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-2 bg-white border border-neutral-200 focus-within:border-[#0A0A0A] rounded-full px-3.5 py-2 w-full sm:w-56 transition">
+            <Search size={14} className="text-neutral-400 shrink-0" />
+            <input
+              type="text"
+              placeholder="Cari tugas..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="bg-transparent text-xs sm:text-sm text-[#0A0A0A] placeholder-neutral-400 outline-none flex-1 min-w-0"
+            />
+          </div>
+          <button className="btn-primary" onClick={openCreate}>
+            <Plus size={16} /> Buat Tugas
+          </button>
+        </div>
       </div>
+
+      {tugasList.length > 0 && (
+        <div className="flex items-center gap-2 mb-5">
+          {['SEMUA', 'AKTIF', 'LEWAT'].map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setFilterStatus(st)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                filterStatus === st
+                  ? 'bg-[#0A0A0A] text-[#D9F99D]'
+                  : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-[#D9F99D]/50'
+              }`}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+      )}
 
       {loading ? (
         <LoadingSpinner />
-      ) : tugasList.length === 0 ? (
+      ) : filteredTugas.length === 0 ? (
         <div className="card">
           <EmptyState
             title="Belum ada tugas"
@@ -213,25 +260,29 @@ export default function GuruTugas() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {tugasList.map((t) => {
+          {filteredTugas.map((t) => {
             const rem = timeRemaining(t.deadline);
             const passed = rem === 'Sudah lewat';
             return (
               <div key={t.id} className="card flex flex-col gap-3">
                 <div className="flex items-start justify-between">
-                  <div className="w-11 h-11 rounded-2xl bg-[#EDE9FE] flex items-center justify-center shrink-0">
-                    <FileText size={20} className="text-[#6D5DF6]" />
+                  <div className="w-11 h-11 rounded-2xl bg-[#D9F99D] flex items-center justify-center shrink-0">
+                    <FileText size={20} className="text-[#0A0A0A]" />
                   </div>
                   <div className="flex gap-1.5">
                     <button
+                      type="button"
                       onClick={() => openEdit(t)}
-                      className="w-8 h-8 rounded-lg bg-[#EDE9FE] hover:bg-[#DDD6FE] flex items-center justify-center text-[#6D5DF6] transition-colors"
+                      aria-label="Edit tugas"
+                      className="w-8 h-8 rounded-lg bg-[#F8F8F7] border border-neutral-200 hover:bg-[#D9F99D] flex items-center justify-center text-[#0A0A0A] transition-colors cursor-pointer active:scale-95"
                     >
                       <Edit2 size={14} />
                     </button>
                     <button
+                      type="button"
                       onClick={() => setDeleteModal(t)}
-                      className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center text-red-500 transition-colors"
+                      aria-label="Hapus tugas"
+                      className="w-8 h-8 rounded-lg bg-[#F8F8F7] border border-neutral-200 hover:bg-[#0A0A0A] hover:text-[#D9F99D] flex items-center justify-center text-[#0A0A0A] transition-colors cursor-pointer active:scale-95"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -239,13 +290,13 @@ export default function GuruTugas() {
                 </div>
 
                 <div className="flex-1">
-                  <h3 className="font-bold text-[#1e1b4b] mb-1">{t.judul}</h3>
-                  <p className="text-sm text-gray-500 line-clamp-2">{t.deskripsi}</p>
+                  <h3 className="font-bold text-[#0A0A0A] mb-1">{t.judul}</h3>
+                  <p className="text-sm text-neutral-500 line-clamp-2">{t.deskripsi}</p>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs text-gray-500">
+                <div className="flex items-center gap-2 text-xs text-neutral-500">
                   <Clock size={12} />
-                  <span className={passed ? 'text-red-500' : ''}>{rem ?? formatDate(t.deadline)}</span>
+                  <span className={passed ? 'text-[#0A0A0A] font-semibold' : ''}>{rem ?? formatDate(t.deadline)}</span>
                   <span className="ml-auto"><Badge status={passed ? 'terlambat' : 'aktif'} /></span>
                 </div>
 
@@ -254,13 +305,15 @@ export default function GuruTugas() {
                     href={t.lampiranUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs text-[#6D5DF6] hover:underline"
+                    download={t.lampiranUrl.startsWith('data:') ? (t.lampiranName || 'lampiran') : undefined}
+                    className="flex items-center gap-1 text-xs font-semibold text-[#0A0A0A] hover:underline"
                   >
                     <Download size={12} /> {t.lampiranName || 'Unduh Lampiran'}
                   </a>
                 )}
 
                 <button
+                  type="button"
                   onClick={() => openSubmisi(t)}
                   className="btn-secondary w-full justify-center text-sm"
                 >
@@ -280,10 +333,10 @@ export default function GuruTugas() {
       >
         <div className="space-y-4">
           {error && (
-            <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">{error}</div>
+            <div className="text-sm text-[#D9F99D] bg-[#0A0A0A] border border-[#0A0A0A] rounded-xl p-3">{error}</div>
           )}
           <div>
-            <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Judul Tugas *</label>
+            <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Judul Tugas *</label>
             <input
               className="input-field"
               value={form.judul}
@@ -292,7 +345,7 @@ export default function GuruTugas() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Instruksi / Deskripsi</label>
+            <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Instruksi / Deskripsi</label>
             <textarea
               className="input-field resize-none"
               rows={4}
@@ -302,7 +355,7 @@ export default function GuruTugas() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Deadline *</label>
+            <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Deadline *</label>
             <input
               type="datetime-local"
               className="input-field"
@@ -311,10 +364,10 @@ export default function GuruTugas() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Lampiran (opsional)</label>
-            <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-[#DDD6FE] rounded-xl p-5 cursor-pointer hover:bg-[#F5F3FF] transition-colors">
-              <Upload size={22} className="text-[#6D5DF6]" />
-              <span className="text-sm text-gray-500">{file ? file.name : 'Klik untuk memilih file'}</span>
+            <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Lampiran (opsional)</label>
+            <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-neutral-300 rounded-xl p-5 cursor-pointer hover:bg-[#D9F99D]/25 hover:border-[#0A0A0A] transition-colors">
+              <Upload size={22} className="text-[#0A0A0A]" />
+              <span className="text-sm text-neutral-600">{file ? file.name : 'Klik untuk memilih file'}</span>
               <input
                 type="file"
                 className="sr-only"
@@ -353,17 +406,17 @@ export default function GuruTugas() {
         ) : (
           <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
             {submisiList.map((s) => (
-              <div key={s.id} className="border border-gray-200 rounded-xl p-4">
+              <div key={s.id} className="border border-neutral-200 bg-white rounded-xl p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div>
-                    <p className="font-semibold text-[#1e1b4b]">{s.siswaNama}</p>
-                    <p className="text-xs text-gray-400">Dikumpul: {formatDate(s.submittedAt)}</p>
+                    <p className="font-semibold text-[#0A0A0A]">{s.siswaNama}</p>
+                    <p className="text-xs text-neutral-400">Dikumpul: {formatDate(s.submittedAt)}</p>
                   </div>
                   <Badge status={s.status} />
                 </div>
 
                 {s.teksJawaban && (
-                  <div className="bg-gray-50 rounded-lg p-3 mb-3 text-sm text-gray-700 max-h-32 overflow-y-auto">
+                  <div className="bg-[#F8F8F7] rounded-lg p-3 mb-3 text-sm text-[#0A0A0A] max-h-32 overflow-y-auto">
                     {s.teksJawaban}
                   </div>
                 )}
@@ -373,7 +426,8 @@ export default function GuruTugas() {
                     href={s.fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs text-[#6D5DF6] hover:underline mb-3"
+                    download={s.fileUrl.startsWith('data:') ? (s.fileName || 'jawaban') : undefined}
+                    className="flex items-center gap-1 text-xs font-semibold text-[#0A0A0A] hover:underline mb-3"
                   >
                     <Download size={12} /> {s.fileName || 'Unduh File Jawaban'}
                   </a>
@@ -381,9 +435,9 @@ export default function GuruTugas() {
 
                 {s.status === 'dinilai' ? (
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="text-green-600 font-bold text-xl">{s.nilai}</span>
-                    <span className="text-gray-400">/100</span>
-                    {s.feedback && <span className="text-gray-500 ml-2 text-xs">"{s.feedback}"</span>}
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#D9F99D] text-[#0A0A0A] font-bold text-lg">{s.nilai}</span>
+                    <span className="text-neutral-400">/100</span>
+                    {s.feedback && <span className="text-neutral-600 ml-2 text-xs">"{s.feedback}"</span>}
                   </div>
                 ) : (
                   <div className="flex flex-col sm:flex-row gap-2 mt-2">

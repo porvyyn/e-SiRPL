@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   collection,
   addDoc,
@@ -18,10 +19,13 @@ import {
   ClipboardList,
   Loader,
   Clock,
-  ChevronDown,
-  ChevronUp,
   CheckSquare,
   Star,
+  Search,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import { db } from '../../config/firebase';
 import { useAuth } from '../../context/AuthContext';
@@ -47,6 +51,13 @@ export default function GuruKuis() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
+
+  useEffect(() => {
+    const q = searchParams.get('q') || '';
+    if (q) setSearch(q);
+  }, [searchParams]);
 
   // For nilai modal
   const [jawabanList, setJawabanList] = useState([]);
@@ -54,6 +65,8 @@ export default function GuruKuis() {
   const [nilaiInput, setNilaiInput] = useState({});
   const [feedbackInput, setFeedbackInput] = useState({});
   const [savingNilai, setSavingNilai] = useState(null);
+  const [expandedJawaban, setExpandedJawaban] = useState({});
+  const [editingNilaiId, setEditingNilaiId] = useState(null);
 
   function openCreate() {
     setEditingId(null);
@@ -74,22 +87,49 @@ export default function GuruKuis() {
     setModalOpen(true);
   }
 
-  async function openNilai(k) {
-    setNilaiModal({ kuisId: k.id, kuisJudul: k.judul });
-    setLoadingJawaban(true);
-    const snap = await getDocs(
-      query(collection(db, 'jawaban_kuis'), where('kuisId', '==', k.id))
-    );
-    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    setJawabanList(list);
-    const ni = {}, fi = {};
-    list.forEach((j) => {
-      ni[j.id] = j.nilai ?? '';
-      fi[j.id] = j.feedback ?? '';
+  function getJawabanSummary(kuisSoal = [], jawabanObj = {}) {
+    const total = kuisSoal.length;
+    if (total === 0) return { benar: 0, total: 0, saranNilai: 0 };
+    let benar = 0;
+    kuisSoal.forEach((s, idx) => {
+      const key = s.id ?? idx;
+      if (jawabanObj?.[key] === s.kunciJawaban) benar += 1;
     });
-    setNilaiInput(ni);
-    setFeedbackInput(fi);
-    setLoadingJawaban(false);
+    return {
+      benar,
+      total,
+      saranNilai: Math.round((benar / total) * 100),
+    };
+  }
+
+  async function openNilai(k) {
+    const soalList = k.soal ?? [];
+    setNilaiModal({ kuisId: k.id, kuisJudul: k.judul, soal: soalList });
+    setEditingNilaiId(null);
+    setLoadingJawaban(true);
+    try {
+      const snap = await getDocs(
+        query(collection(db, 'jawaban_kuis'), where('kuisId', '==', k.id))
+      );
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      setJawabanList(list);
+      const ni = {};
+      const fi = {};
+      const exp = {};
+      list.forEach((j) => {
+        const { saranNilai } = getJawabanSummary(soalList, j.jawaban);
+        ni[j.id] = j.nilai != null ? String(j.nilai) : soalList.length > 0 ? String(saranNilai) : '';
+        fi[j.id] = j.feedback ?? '';
+        exp[j.id] = j.status !== 'dinilai';
+      });
+      setNilaiInput(ni);
+      setFeedbackInput(fi);
+      setExpandedJawaban(exp);
+    } catch (err) {
+      console.error('Gagal memuat jawaban kuis:', err);
+    } finally {
+      setLoadingJawaban(false);
+    }
   }
 
   function addSoal() {
@@ -159,18 +199,20 @@ export default function GuruKuis() {
   async function handleSaveNilai(jawabanId) {
     setSavingNilai(jawabanId);
     try {
+      const parsedNilai = Math.min(100, Math.max(0, Number(nilaiInput[jawabanId])));
       await updateDoc(doc(db, 'jawaban_kuis', jawabanId), {
-        nilai: Number(nilaiInput[jawabanId]),
+        nilai: parsedNilai,
         feedback: feedbackInput[jawabanId] ?? '',
         status: 'dinilai',
       });
       setJawabanList((list) =>
         list.map((j) =>
           j.id === jawabanId
-            ? { ...j, nilai: Number(nilaiInput[jawabanId]), feedback: feedbackInput[jawabanId], status: 'dinilai' }
+            ? { ...j, nilai: parsedNilai, feedback: feedbackInput[jawabanId] ?? '', status: 'dinilai' }
             : j
         )
       );
+      setEditingNilaiId(null);
     } catch (err) {
       console.error(err);
     } finally {
@@ -187,19 +229,38 @@ export default function GuruKuis() {
     setDeleteModal(null);
   }
 
+  const filteredKuis = kuisList.filter(
+    (k) =>
+      !search.trim() ||
+      k.judul?.toLowerCase().includes(search.toLowerCase()) ||
+      k.deskripsi?.toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
     <AppLayout title="Manajemen Kuis">
-      <div className="flex items-center justify-between mb-6">
-        <p className="text-sm text-gray-500">{kuisList.length} kuis tersedia</p>
-        <button className="btn-primary" onClick={openCreate}>
-          <Plus size={16} />
-          Buat Kuis
-        </button>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <p className="text-sm text-neutral-500">{filteredKuis.length} dari {kuisList.length} kuis tersedia</p>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-2 bg-white border border-neutral-200 focus-within:border-[#0A0A0A] rounded-full px-3.5 py-2 w-full sm:w-56 transition">
+            <Search size={14} className="text-neutral-400 shrink-0" />
+            <input
+              type="text"
+              placeholder="Cari kuis..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="bg-transparent text-xs sm:text-sm text-[#0A0A0A] placeholder-neutral-400 outline-none flex-1 min-w-0"
+            />
+          </div>
+          <button className="btn-primary" onClick={openCreate}>
+            <Plus size={16} />
+            Buat Kuis
+          </button>
+        </div>
       </div>
 
       {loading ? (
         <LoadingSpinner />
-      ) : kuisList.length === 0 ? (
+      ) : filteredKuis.length === 0 ? (
         <div className="card">
           <EmptyState
             title="Belum ada kuis"
@@ -214,22 +275,26 @@ export default function GuruKuis() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {kuisList.map((k) => (
+          {filteredKuis.map((k) => (
             <div key={k.id} className="card flex flex-col gap-3">
               <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-2xl bg-[#EDE9FE] flex items-center justify-center shrink-0">
-                  <ClipboardList size={20} className="text-[#6D5DF6]" />
+                <div className="w-11 h-11 rounded-2xl bg-[#D9F99D] flex items-center justify-center shrink-0">
+                  <ClipboardList size={20} className="text-[#0A0A0A]" />
                 </div>
                 <div className="flex gap-1.5">
                   <button
+                    type="button"
                     onClick={() => openEdit(k)}
-                    className="w-8 h-8 rounded-lg bg-[#EDE9FE] hover:bg-[#DDD6FE] flex items-center justify-center text-[#6D5DF6] transition-colors"
+                    aria-label="Edit kuis"
+                    className="w-8 h-8 rounded-lg bg-[#F8F8F7] border border-neutral-200 hover:bg-[#D9F99D] flex items-center justify-center text-[#0A0A0A] transition-colors cursor-pointer active:scale-95"
                   >
                     <Edit2 size={14} />
                   </button>
                   <button
+                    type="button"
                     onClick={() => setDeleteModal(k)}
-                    className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center text-red-500 transition-colors"
+                    aria-label="Hapus kuis"
+                    className="w-8 h-8 rounded-lg bg-[#F8F8F7] border border-neutral-200 hover:bg-[#0A0A0A] hover:text-[#D9F99D] flex items-center justify-center text-[#0A0A0A] transition-colors cursor-pointer active:scale-95"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -237,11 +302,11 @@ export default function GuruKuis() {
               </div>
 
               <div>
-                <h3 className="font-bold text-[#1e1b4b] mb-1">{k.judul}</h3>
-                <p className="text-sm text-gray-500 line-clamp-2">{k.deskripsi}</p>
+                <h3 className="font-bold text-[#0A0A0A] mb-1">{k.judul}</h3>
+                <p className="text-sm text-neutral-500 line-clamp-2">{k.deskripsi}</p>
               </div>
 
-              <div className="flex items-center gap-3 text-sm text-gray-500">
+              <div className="flex items-center gap-3 text-sm text-neutral-500">
                 <span className="flex items-center gap-1">
                   <Clock size={13} />
                   {k.durasiMenit} menit
@@ -252,8 +317,9 @@ export default function GuruKuis() {
                 </span>
               </div>
 
-              <div className="pt-2 border-t border-gray-100">
+              <div className="pt-2 border-t border-neutral-100">
                 <button
+                  type="button"
                   onClick={() => openNilai(k)}
                   className="btn-secondary w-full justify-center text-sm"
                 >
@@ -262,7 +328,7 @@ export default function GuruKuis() {
                 </button>
               </div>
 
-              <p className="text-xs text-gray-300">{formatDate(k.createdAt)}</p>
+              <p className="text-xs text-neutral-400">{formatDate(k.createdAt)}</p>
             </div>
           ))}
         </div>
@@ -277,12 +343,12 @@ export default function GuruKuis() {
       >
         <div className="space-y-4">
           {error && (
-            <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">{error}</div>
+            <div className="text-sm text-[#D9F99D] bg-[#0A0A0A] border border-[#0A0A0A] rounded-xl p-3">{error}</div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Judul Kuis *</label>
+              <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Judul Kuis *</label>
               <input
                 className="input-field"
                 value={form.judul}
@@ -291,7 +357,7 @@ export default function GuruKuis() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Durasi (menit) *</label>
+              <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Durasi (menit) *</label>
               <input
                 type="number"
                 min={1}
@@ -304,7 +370,7 @@ export default function GuruKuis() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#1e1b4b] mb-1.5">Deskripsi</label>
+            <label className="block text-sm font-medium text-[#0A0A0A] mb-1.5">Deskripsi</label>
             <textarea
               className="input-field resize-none"
               rows={2}
@@ -317,7 +383,7 @@ export default function GuruKuis() {
           {/* Soal */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-medium text-[#1e1b4b]">Daftar Soal ({form.soal.length})</label>
+              <label className="text-sm font-medium text-[#0A0A0A]">Daftar Soal ({form.soal.length})</label>
               <button className="btn-secondary text-sm py-1.5 px-3" onClick={addSoal}>
                 <Plus size={14} /> Tambah Soal
               </button>
@@ -325,13 +391,14 @@ export default function GuruKuis() {
 
             <div className="space-y-4 max-h-80 overflow-y-auto pr-1">
               {form.soal.map((s, idx) => (
-                <div key={idx} className="border border-gray-200 rounded-xl p-4">
+                <div key={idx} className="border border-neutral-200 bg-white rounded-xl p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-semibold text-[#6D5DF6]">Soal {idx + 1}</span>
+                    <span className="text-sm font-bold text-[#0A0A0A]">Soal {idx + 1}</span>
                     {form.soal.length > 1 && (
                       <button
+                        type="button"
                         onClick={() => removeSoal(idx)}
-                        className="text-red-400 hover:text-red-600 text-xs"
+                        className="text-neutral-500 hover:text-[#0A0A0A] text-xs font-semibold cursor-pointer"
                       >
                         Hapus
                       </button>
@@ -349,7 +416,7 @@ export default function GuruKuis() {
                   <div className="grid grid-cols-2 gap-2 mb-3">
                     {['A', 'B', 'C', 'D'].map((opt) => (
                       <div key={opt} className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-[#EDE9FE] text-[#6D5DF6] text-xs font-bold flex items-center justify-center shrink-0">
+                        <span className="w-5 h-5 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-xs font-bold flex items-center justify-center shrink-0">
                           {opt}
                         </span>
                         <input
@@ -363,7 +430,7 @@ export default function GuruKuis() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <label className="text-sm text-gray-500">Kunci Jawaban:</label>
+                    <label className="text-sm text-neutral-500">Kunci Jawaban:</label>
                     <select
                       className="input-field w-24 text-sm py-1.5"
                       value={s.kunciJawaban}
@@ -402,51 +469,143 @@ export default function GuruKuis() {
         ) : jawabanList.length === 0 ? (
           <EmptyState title="Belum ada siswa yang mengerjakan" />
         ) : (
-          <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
-            {jawabanList.map((j) => (
-              <div key={j.id} className="border border-gray-200 rounded-xl p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <div>
-                    <p className="font-semibold text-[#1e1b4b]">{j.siswaNama}</p>
-                    <p className="text-xs text-gray-400">Dikumpul: {formatDate(j.submittedAt)}</p>
-                  </div>
-                  <Badge status={j.status} />
-                </div>
+          <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+            {jawabanList.map((j) => {
+              const soalList = nilaiModal?.soal ?? [];
+              const { benar, total, saranNilai } = getJawabanSummary(soalList, j.jawaban);
+              const isExpanded = Boolean(expandedJawaban[j.id]);
+              const isEditing = editingNilaiId === j.id || j.status !== 'dinilai';
 
-                {j.status === 'dinilai' ? (
-                  <div className="flex items-center gap-2 text-sm">
-                    <span className="text-green-600 font-bold text-xl">{j.nilai}</span>
-                    <span className="text-gray-400">/100</span>
-                    {j.feedback && <span className="text-gray-500 ml-2 text-xs">"{j.feedback}"</span>}
+              return (
+                <div key={j.id} className="border border-neutral-200 bg-white rounded-2xl p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-[#0A0A0A]">{j.siswaNama}</p>
+                      <p className="text-xs text-neutral-400">Dikumpul: {formatDate(j.submittedAt)}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {total > 0 && (
+                        <span className="px-2.5 py-1 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-xs font-bold">
+                          Benar {benar}/{total} · Saran {saranNilai}
+                        </span>
+                      )}
+                      <Badge status={j.status} />
+                    </div>
                   </div>
-                ) : (
-                  <div className="flex flex-col sm:flex-row gap-2 mt-2">
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      placeholder="Nilai (0-100)"
-                      className="input-field w-32 text-sm"
-                      value={nilaiInput[j.id] ?? ''}
-                      onChange={(e) => setNilaiInput((n) => ({ ...n, [j.id]: e.target.value }))}
-                    />
-                    <input
-                      placeholder="Catatan koreksi (opsional)"
-                      className="input-field flex-1 text-sm"
-                      value={feedbackInput[j.id] ?? ''}
-                      onChange={(e) => setFeedbackInput((n) => ({ ...n, [j.id]: e.target.value }))}
-                    />
-                    <button
-                      className="btn-primary text-sm py-2 px-4 shrink-0"
-                      onClick={() => handleSaveNilai(j.id)}
-                      disabled={savingNilai === j.id || !nilaiInput[j.id]}
-                    >
-                      {savingNilai === j.id ? <Loader size={14} className="animate-spin" /> : 'Simpan Nilai'}
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
+
+                  {/* Tombol Toggle Rincian Jawaban Siswa */}
+                  {total > 0 && (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedJawaban((prev) => ({ ...prev, [j.id]: !prev[j.id] }))
+                        }
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0A0A0A] bg-[#F8F8F7] hover:bg-[#D9F99D]/60 border border-neutral-200 px-3 py-1.5 rounded-lg transition cursor-pointer"
+                      >
+                        {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                        <span>{isExpanded ? 'Sembunyikan Hasil Jawaban' : 'Lihat Hasil Jawaban Siswa'}</span>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="mt-3 space-y-2.5 bg-[#F8F8F7] border border-neutral-200/80 rounded-xl p-3 max-h-64 overflow-y-auto">
+                          {soalList.map((s, idx) => {
+                            const key = s.id ?? idx;
+                            const siswaAns = j.jawaban?.[key];
+                            const isCorrect = siswaAns === s.kunciJawaban;
+                            const siswaText = siswaAns ? s.opsi?.[siswaAns] : null;
+                            const kunciText = s.opsi?.[s.kunciJawaban];
+
+                            return (
+                              <div
+                                key={key}
+                                className="bg-white border border-neutral-200/80 rounded-xl p-3 text-xs space-y-1.5"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <p className="font-semibold text-[#0A0A0A] leading-snug">
+                                    {idx + 1}. {s.pertanyaan}
+                                  </p>
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold shrink-0 ${
+                                      isCorrect
+                                        ? 'bg-[#D9F99D] text-[#0A0A0A]'
+                                        : 'bg-[#0A0A0A] text-[#F8F8F7]'
+                                    }`}
+                                  >
+                                    {isCorrect ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
+                                    {isCorrect ? 'Benar' : 'Salah'}
+                                  </span>
+                                </div>
+
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-[11px]">
+                                  <span className="text-neutral-700">
+                                    Jawaban siswa:{' '}
+                                    <strong className="text-[#0A0A0A]">
+                                      {siswaAns ? `${siswaAns}. ${siswaText ?? ''}` : 'Tidak dijawab'}
+                                    </strong>
+                                  </span>
+                                  {!isCorrect && (
+                                    <span className="text-neutral-500">
+                                      Kunci:{' '}
+                                      <strong className="text-[#0A0A0A]">
+                                        {s.kunciJawaban}. {kunciText ?? ''}
+                                      </strong>
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {!isEditing ? (
+                    <div className="flex items-center justify-between gap-2 text-sm pt-1">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#D9F99D] text-[#0A0A0A] font-bold text-lg">{j.nilai}</span>
+                        <span className="text-neutral-400">/100</span>
+                        {j.feedback && <span className="text-neutral-600 ml-2 text-xs">"{j.feedback}"</span>}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setEditingNilaiId(j.id)}
+                        className="text-xs font-semibold text-[#0A0A0A] hover:underline cursor-pointer"
+                      >
+                        Ubah Nilai
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        placeholder="Nilai (0-100)"
+                        className="input-field w-full sm:w-32 text-sm"
+                        value={nilaiInput[j.id] ?? ''}
+                        onChange={(e) => setNilaiInput((n) => ({ ...n, [j.id]: e.target.value }))}
+                      />
+                      <input
+                        placeholder="Catatan koreksi (opsional)"
+                        className="input-field flex-1 text-sm"
+                        value={feedbackInput[j.id] ?? ''}
+                        onChange={(e) => setFeedbackInput((n) => ({ ...n, [j.id]: e.target.value }))}
+                      />
+                      <button
+                        type="button"
+                        className="btn-primary text-sm py-2 px-4 shrink-0 justify-center"
+                        onClick={() => handleSaveNilai(j.id)}
+                        disabled={savingNilai === j.id || nilaiInput[j.id] === '' || nilaiInput[j.id] == null}
+                      >
+                        {savingNilai === j.id ? <Loader size={14} className="animate-spin" /> : 'Simpan Nilai'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </Modal>

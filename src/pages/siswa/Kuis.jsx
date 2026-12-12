@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   collection,
   query,
@@ -15,6 +16,7 @@ import {
   ChevronRight,
   Sparkles,
   Calendar,
+  Search,
 } from 'lucide-react';
 import { db } from '../../config/firebase';
 import { useAuth } from '../../context/AuthContext';
@@ -29,7 +31,14 @@ export default function SiswaKuis() {
   const { data: kuisList, loading } = useCollection('kuis', [
     orderBy('createdAt', 'desc'),
   ]);
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [jawabanMap, setJawabanMap] = useState({});
+
+  useEffect(() => {
+    const q = searchParams.get('q') || '';
+    if (q) setSearch(q);
+  }, [searchParams]);
   const [loadingMap, setLoadingMap] = useState(false);
 
   // Quiz state
@@ -123,12 +132,18 @@ export default function SiswaKuis() {
   }
 
   const isUrgent = timeLeft < 60;
+  const filteredKuis = kuisList.filter(
+    (k) =>
+      !search.trim() ||
+      k.judul?.toLowerCase().includes(search.toLowerCase()) ||
+      k.deskripsi?.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <AppLayout title="Kuis">
-      <div className="space-y-6 font-sans text-neutral-900">
+      <div className="space-y-6 font-sans text-[#0A0A0A]">
         {/* Banner Header */}
-        <div className="rounded-[26px] bg-[#141416] text-white p-6 sm:p-7 relative overflow-hidden">
+        <div className="rounded-[26px] bg-[#0A0A0A] text-white p-6 sm:p-7 relative overflow-hidden">
           <div
             className="pointer-events-none absolute -right-14 -top-16 h-52 w-52 rounded-full opacity-20 blur-3xl"
             style={{ background: '#D9F99D' }}
@@ -148,17 +163,34 @@ export default function SiswaKuis() {
             </div>
 
             <div className="self-start sm:self-auto">
-              <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#D9F99D] text-[#1A2E05] text-xs font-bold">
+              <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-xs font-bold">
                 {kuisList.length} Kuis Tersedia
               </span>
             </div>
           </div>
         </div>
 
-        {/* Daftar Kartu Kuis (Sesuai Referensi PDF) */}
+        {/* Bar Pencarian Kuis */}
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-sm text-neutral-500">
+            Menampilkan {filteredKuis.length} dari {kuisList.length} kuis
+          </p>
+          <div className="flex items-center gap-2 bg-white border border-neutral-200 focus-within:border-[#0A0A0A] rounded-full px-4 py-2 w-full sm:w-64 transition">
+            <Search size={14} className="text-neutral-400 shrink-0" />
+            <input
+              type="text"
+              placeholder="Cari kuis..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="bg-transparent text-xs sm:text-sm text-[#0A0A0A] placeholder-neutral-400 outline-none flex-1 min-w-0"
+            />
+          </div>
+        </div>
+
+        {/* Daftar Kartu Kuis */}
         {loading || loadingMap ? (
           <LoadingSpinner />
-        ) : kuisList.length === 0 ? (
+        ) : filteredKuis.length === 0 ? (
           <div className="rounded-[24px] bg-white border border-neutral-200 p-8">
             <EmptyState
               title="Belum ada kuis"
@@ -168,7 +200,7 @@ export default function SiswaKuis() {
           </div>
         ) : (
           <div className="space-y-4">
-            {kuisList.map((k, idx) => {
+            {filteredKuis.map((k, idx) => {
               const jawaban = jawabanMap[k.id];
               const isSelesai = jawaban?.status === 'dinilai' || jawaban?.nilai != null;
               const isMenunggu = jawaban && !isSelesai;
@@ -223,7 +255,7 @@ export default function SiswaKuis() {
                     </div>
 
                     {isSelesai ? (
-                      <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#D9F99D] text-[#1A2E05] text-xs font-extrabold tracking-wider uppercase">
+                      <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#D9F99D] text-[#0A0A0A] text-xs font-extrabold tracking-wider uppercase">
                         <span>SELESAI</span>
                         <ChevronRight size={15} />
                       </span>
@@ -242,7 +274,7 @@ export default function SiswaKuis() {
                       <button
                         type="button"
                         onClick={() => startKuis(k)}
-                        className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0A0A0A] hover:bg-neutral-800 text-white text-xs font-extrabold tracking-wider uppercase transition cursor-pointer shadow-xs"
+                        className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0A0A0A] hover:bg-neutral-800 active:scale-95 text-[#F8F8F7] text-xs font-extrabold tracking-wider uppercase transition cursor-pointer shadow-xs"
                       >
                         <span>MULAI KUIS</span>
                         <ChevronRight size={15} />
@@ -261,7 +293,7 @@ export default function SiswaKuis() {
         <div className="fixed inset-0 bg-[#F8F8F7] z-50 overflow-y-auto font-sans">
           <div className="max-w-2xl mx-auto p-4 sm:p-6 py-8">
             {/* Header Kuis Aktif */}
-            <div className="rounded-[24px] bg-[#141416] text-white p-5 sm:p-6 flex items-center justify-between gap-4 mb-6">
+            <div className="rounded-[24px] bg-[#0A0A0A] text-white p-5 sm:p-6 flex items-center justify-between gap-4 mb-4">
               <div>
                 <p className="text-[11px] font-bold tracking-widest text-[#D9F99D] uppercase">
                   SEDANG MENGERJAKAN
@@ -270,15 +302,15 @@ export default function SiswaKuis() {
                   {activeKuis.judul}
                 </h2>
                 <p className="text-xs text-neutral-400 mt-0.5">
-                  {activeKuis.soal?.length ?? 0} soal pilihan ganda
+                  {Object.keys(answers).length} dari {activeKuis.soal?.length ?? 0} soal terjawab
                 </p>
               </div>
 
               {!submitted && (
                 <div
                   className={`flex items-center gap-2 px-4 py-2 rounded-full font-mono font-bold text-base sm:text-lg shrink-0 ${isUrgent
-                      ? 'bg-red-500/20 text-red-300 border border-red-400/40 animate-pulse'
-                      : 'bg-[#D9F99D] text-[#1A2E05]'
+                      ? 'bg-[#F8F8F7] text-[#0A0A0A] border-2 border-[#D9F99D] animate-pulse'
+                      : 'bg-[#D9F99D] text-[#0A0A0A]'
                     }`}
                 >
                   <Clock size={17} />
@@ -287,12 +319,44 @@ export default function SiswaKuis() {
               )}
             </div>
 
+            {!submitted && (activeKuis.soal?.length ?? 0) > 0 && (
+              <div className="rounded-2xl bg-white border border-neutral-200 p-3.5 mb-5 flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {(activeKuis.soal ?? []).map((soal, idx) => {
+                    const soalKey = soal.id ?? idx;
+                    const answered = Boolean(answers[soalKey]);
+                    return (
+                      <button
+                        key={soalKey}
+                        type="button"
+                        onClick={() => {
+                          document
+                            .getElementById(`quiz-soal-${soalKey}`)
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }}
+                        className={`w-8 h-8 rounded-lg text-xs font-bold transition cursor-pointer ${
+                          answered
+                            ? 'bg-[#D9F99D] text-[#0A0A0A] border border-[#0A0A0A]/20'
+                            : 'bg-[#F8F8F7] text-neutral-600 border border-neutral-200 hover:border-[#0A0A0A]'
+                        }`}
+                      >
+                        {idx + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-xs font-semibold text-neutral-500">
+                  {Math.round((Object.keys(answers).length / (activeKuis.soal?.length || 1)) * 100)}% terisi
+                </span>
+              </div>
+            )}
+
             {submitted ? (
               <div className="rounded-[24px] bg-white border border-neutral-200 flex flex-col items-center gap-4 py-12 px-6 text-center">
-                <div className="w-16 h-16 rounded-full bg-[#D9F99D] text-[#1A2E05] flex items-center justify-center">
+                <div className="w-16 h-16 rounded-full bg-[#D9F99D] text-[#0A0A0A] flex items-center justify-center">
                   <CheckCircle2 size={32} />
                 </div>
-                <h3 className="text-xl font-bold text-neutral-900">
+                <h3 className="text-xl font-bold text-[#0A0A0A]">
                   Kuis Dikumpulkan!
                 </h3>
                 <p className="text-sm text-neutral-500 max-w-sm">
@@ -300,7 +364,7 @@ export default function SiswaKuis() {
                 </p>
                 <button
                   type="button"
-                  className="mt-2 px-6 py-3 rounded-xl bg-[#0A0A0A] hover:bg-neutral-800 text-white text-xs font-extrabold tracking-wider uppercase transition cursor-pointer"
+                  className="mt-2 px-6 py-3 rounded-xl bg-[#0A0A0A] hover:bg-neutral-800 text-[#F8F8F7] text-xs font-extrabold tracking-wider uppercase transition cursor-pointer"
                   onClick={() => setActiveKuis(null)}
                 >
                   Kembali ke Daftar Kuis
@@ -313,6 +377,7 @@ export default function SiswaKuis() {
                     const soalKey = soal.id ?? idx;
                     return (
                       <div
+                        id={`quiz-soal-${soalKey}`}
                         key={soalKey}
                         className="rounded-[24px] bg-white border border-neutral-200/90 p-5 sm:p-6"
                       >

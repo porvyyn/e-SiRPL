@@ -32,7 +32,7 @@ export default function BottomNav({ role }) {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login');
+    navigate(role === 'guru' ? '/guru/login' : '/login');
   };
 
   return (
@@ -56,7 +56,7 @@ export default function BottomNav({ role }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-red-500 hover:bg-red-50 transition cursor-pointer"
+          className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-neutral-600 hover:text-[#0A0A0A] hover:bg-[#D9F99D]/60 transition cursor-pointer"
         >
           <LogOut size={19} />
           <span className="text-[10px] font-semibold">Keluar</span>

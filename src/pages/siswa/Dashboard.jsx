@@ -38,6 +38,7 @@ export default function SiswaDashboard() {
   const [recentKuis, setRecentKuis] = useState([]);
   const [nilaiList, setNilaiList] = useState([]);
   const [progresMap, setProgresMap] = useState({});
+  const [selectedDay, setSelectedDay] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -176,6 +177,7 @@ export default function SiswaDashboard() {
       subtitle: 'Sudah dipelajari',
       icon: BookOpen,
       dark: true,
+      to: '/siswa/materi',
     },
     {
       label: 'TUGAS TERKUMPUL',
@@ -183,6 +185,7 @@ export default function SiswaDashboard() {
       subtitle: 'Sudah dikumpul',
       icon: FileText,
       dark: false,
+      to: '/siswa/tugas',
     },
     {
       label: 'KUIS SELESAI',
@@ -190,6 +193,7 @@ export default function SiswaDashboard() {
       subtitle: 'Sudah dikerjakan',
       icon: ClipboardList,
       dark: false,
+      to: '/siswa/kuis',
     },
     {
       label: 'RATA-RATA NILAI',
@@ -197,14 +201,15 @@ export default function SiswaDashboard() {
       subtitle: 'Dari semua nilai',
       icon: Star,
       dark: false,
+      to: '/siswa/nilai',
     },
   ];
 
   return (
     <AppLayout title="Dashboard">
-      <div className="space-y-6 font-sans text-neutral-900">
+      <div className="space-y-6 font-sans text-[#0A0A0A]">
         {/* Header Ruang Belajar */}
-        <div className="rounded-[26px] bg-[#141416] text-white p-6 sm:p-8 relative overflow-hidden">
+        <div className="rounded-[26px] bg-[#0A0A0A] text-white p-6 sm:p-8 relative overflow-hidden">
           <div
             className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full opacity-20 blur-3xl"
             style={{ background: '#D9F99D' }}
@@ -230,7 +235,7 @@ export default function SiswaDashboard() {
             </div>
 
             <div className="flex items-center gap-2.5 self-start md:self-auto">
-              <span className="px-3.5 py-1.5 rounded-full bg-[#D9F99D] text-[#1A2E05] text-xs font-bold">
+              <span className="px-3.5 py-1.5 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-xs font-bold">
                 {kelasLabel}
               </span>
             </div>
@@ -242,11 +247,12 @@ export default function SiswaDashboard() {
           {statCards.map((item) => {
             const Icon = item.icon;
             return (
-              <div
+              <Link
                 key={item.label}
-                className={`rounded-[22px] p-5 border transition ${item.dark
-                  ? 'bg-[#0A0A0A] text-white border-neutral-900'
-                  : 'bg-[#F8F8F7] text-neutral-900 border-neutral-200/80'
+                to={item.to}
+                className={`rounded-[22px] p-5 border transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] block ${item.dark
+                  ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]'
+                  : 'bg-[#F8F8F7] text-[#0A0A0A] border-neutral-200/80 hover:border-[#0A0A0A]/30'
                   }`}
               >
                 <div className="flex items-center justify-between mb-4">
@@ -258,8 +264,8 @@ export default function SiswaDashboard() {
                   </span>
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center ${item.dark
-                      ? 'bg-[#D9F99D] text-[#1A2E05]'
-                      : 'bg-white border border-neutral-200 text-neutral-900'
+                      ? 'bg-[#D9F99D] text-[#0A0A0A]'
+                      : 'bg-white border border-neutral-200 text-[#0A0A0A]'
                       }`}
                   >
                     <Icon size={17} />
@@ -273,7 +279,7 @@ export default function SiswaDashboard() {
                 >
                   {item.subtitle}
                 </p>
-              </div>
+              </Link>
             );
           })}
         </div>
@@ -288,36 +294,63 @@ export default function SiswaDashboard() {
                   <span className="text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
                     AKTIVITAS MINGGUAN
                   </span>
-                  <h3 className="text-lg font-bold text-neutral-900 mt-0.5">
+                  <h3 className="text-lg font-bold text-[#0A0A0A] mt-0.5">
                     Ritme belajarmu
                   </h3>
                 </div>
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#D9F99D] text-[#1A2E05] text-xs font-bold">
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-xs font-bold">
                   <TrendingUp size={13} />+12%
                 </span>
               </div>
 
               {/* Strip Hari SEN - SAB */}
-              <div className="grid grid-cols-6 gap-2 mb-6">
+              <div className="grid grid-cols-6 gap-2 mb-4">
                 {HARI_MINGGU.map((hari, idx) => {
                   const activeDay = idx < Math.min(aktivitasSelesai, 6);
+                  const isSelected = selectedDay?.hari === hari;
                   return (
-                    <div
+                    <button
                       key={hari}
-                      className={`rounded-2xl py-3 px-2 text-center border transition ${activeDay
-                        ? 'bg-[#0A0A0A] text-white border-neutral-900'
-                        : 'bg-white text-neutral-500 border-neutral-200/80'
-                        }`}
+                      type="button"
+                      onClick={() =>
+                        setSelectedDay(isSelected ? null : { hari, activeDay })
+                      }
+                      className={`rounded-2xl py-3 px-2 text-center border transition-all cursor-pointer active:scale-95 ${
+                        isSelected
+                          ? 'bg-[#D9F99D] text-[#0A0A0A] border-[#0A0A0A] ring-1 ring-[#0A0A0A]'
+                          : activeDay
+                            ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] hover:bg-neutral-800'
+                            : 'bg-white text-neutral-500 border-neutral-200/80 hover:border-[#0A0A0A]/40'
+                      }`}
                     >
                       <p className="text-[11px] font-bold tracking-wide">{hari}</p>
                       <div
-                        className={`w-2 h-2 rounded-full mx-auto mt-2 ${activeDay ? 'bg-[#D9F99D]' : 'bg-neutral-200'
-                          }`}
+                        className={`w-2 h-2 rounded-full mx-auto mt-2 ${
+                          isSelected
+                            ? 'bg-[#0A0A0A]'
+                            : activeDay
+                              ? 'bg-[#D9F99D]'
+                              : 'bg-neutral-200'
+                        }`}
                       />
-                    </div>
+                    </button>
                   );
                 })}
               </div>
+
+              {selectedDay && (
+                <div className="mb-4 px-3.5 py-2 rounded-xl bg-[#D9F99D] text-[#0A0A0A] text-xs font-semibold flex items-center justify-between">
+                  <span>
+                    Hari {selectedDay.hari}:{' '}
+                    {selectedDay.activeDay
+                      ? 'Target belajar aktif tercapai'
+                      : 'Belum ada aktivitas tercatat'}
+                  </span>
+                  <Link to="/siswa/materi" className="underline">
+                    Buka materi
+                  </Link>
+                </div>
+              )}
 
               {/* Ringkasan Progres Semester */}
               <div className="rounded-2xl bg-white border border-neutral-200/80 p-4">
@@ -325,7 +358,7 @@ export default function SiswaDashboard() {
                   <span className="font-semibold text-neutral-700">
                     Progres semester
                   </span>
-                  <span className="font-bold text-neutral-900">
+                  <span className="font-bold text-[#0A0A0A]">
                     {aktivitasSelesai} AKTIVITAS · {persenSemester}%
                   </span>
                 </div>
@@ -341,12 +374,12 @@ export default function SiswaDashboard() {
             {/* Nilai Terbaru */}
             <div className="rounded-[24px] bg-[#F8F8F7] border border-neutral-200/80 p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-bold text-neutral-900">
+                <h3 className="text-base font-bold text-[#0A0A0A]">
                   Nilai Terbaru
                 </h3>
                 <Link
                   to="/siswa/nilai"
-                  className="text-xs font-semibold text-neutral-700 hover:text-neutral-950 inline-flex items-center gap-1"
+                  className="text-xs font-semibold text-[#0A0A0A] hover:underline inline-flex items-center gap-1"
                 >
                   Lihat semua <ArrowRight size={13} />
                 </Link>
@@ -359,12 +392,13 @@ export default function SiswaDashboard() {
               ) : (
                 <div className="space-y-2.5">
                   {nilaiList.map((n, i) => (
-                    <div
+                    <Link
                       key={i}
-                      className="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-neutral-200/80"
+                      to="/siswa/nilai"
+                      className="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-neutral-200/80 hover:border-[#0A0A0A]/30 transition"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-neutral-100 text-neutral-900 flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-[#F8F8F7] text-[#0A0A0A] flex items-center justify-center shrink-0">
                           {n.type === 'kuis' ? (
                             <ClipboardList size={16} />
                           ) : (
@@ -372,7 +406,7 @@ export default function SiswaDashboard() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-neutral-900 truncate">
+                          <p className="text-sm font-bold text-[#0A0A0A] truncate">
                             {n.judul || (n.type === 'kuis' ? 'Kuis' : 'Tugas')}
                           </p>
                           <p className="text-xs text-neutral-500">
@@ -381,10 +415,10 @@ export default function SiswaDashboard() {
                         </div>
                       </div>
 
-                      <span className="px-3 py-1 rounded-full bg-[#D9F99D] text-[#1A2E05] text-sm font-bold shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-sm font-bold shrink-0">
                         {n.nilai}
                       </span>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               )}
@@ -396,12 +430,12 @@ export default function SiswaDashboard() {
             {/* Deadline Terdekat */}
             <div className="rounded-[24px] bg-[#F8F8F7] border border-neutral-200/80 p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-bold text-neutral-900">
+                <h3 className="text-base font-bold text-[#0A0A0A]">
                   Deadline terdekat
                 </h3>
                 <Link
                   to="/siswa/tugas"
-                  className="text-xs font-semibold text-neutral-700 hover:text-neutral-950"
+                  className="text-xs font-semibold text-[#0A0A0A] hover:underline"
                 >
                   Semua tugas
                 </Link>
@@ -412,12 +446,13 @@ export default function SiswaDashboard() {
                   const remaining = timeRemaining(t.deadline);
                   const passed = remaining === 'Sudah lewat';
                   return (
-                    <div
+                    <Link
                       key={t.id}
-                      className="p-3.5 rounded-2xl bg-white border border-neutral-200/80 flex items-start justify-between gap-3"
+                      to="/siswa/tugas"
+                      className="p-3.5 rounded-2xl bg-white border border-neutral-200/80 hover:border-[#0A0A0A]/30 transition flex items-start justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-neutral-900 truncate">
+                        <p className="text-sm font-bold text-[#0A0A0A] truncate">
                           {t.judul}
                         </p>
                         <p className="text-xs text-neutral-500 line-clamp-1 mt-0.5">
@@ -425,7 +460,7 @@ export default function SiswaDashboard() {
                         </p>
                         <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 mt-2">
                           <Clock size={12} />
-                          <span className={passed ? 'text-red-600 font-semibold' : ''}>
+                          <span className={passed ? 'text-[#0A0A0A] font-semibold' : ''}>
                             {remaining ?? formatDate(t.deadline)}
                           </span>
                         </div>
@@ -433,13 +468,13 @@ export default function SiswaDashboard() {
 
                       <span
                         className={`px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${passed
-                          ? 'bg-red-50 text-red-600 border border-red-200'
-                          : 'bg-[#D9F99D] text-[#1A2E05]'
+                          ? 'bg-[#0A0A0A] text-[#F8F8F7]'
+                          : 'bg-[#D9F99D] text-[#0A0A0A]'
                           }`}
                       >
                         {passed ? 'Lewat' : 'Aktif'}
                       </span>
-                    </div>
+                    </Link>
                   );
                 })}
 
@@ -454,7 +489,7 @@ export default function SiswaDashboard() {
             {/* Kuis Berikutnya */}
             <div className="rounded-[24px] bg-[#F8F8F7] border border-neutral-200/80 p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-bold text-neutral-900">
+                <h3 className="text-base font-bold text-[#0A0A0A]">
                   Kuis berikutnya
                 </h3>
                 <Calendar size={16} className="text-neutral-500" />
@@ -464,10 +499,10 @@ export default function SiswaDashboard() {
                 {recentKuis.map((k) => (
                   <div
                     key={k.id}
-                    className="p-3.5 rounded-2xl bg-white border border-neutral-200/80 flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-2xl bg-white border border-neutral-200/80 hover:border-[#0A0A0A]/30 transition flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-neutral-900 truncate">
+                      <p className="text-sm font-bold text-[#0A0A0A] truncate">
                         {k.judul}
                       </p>
                       <p className="text-xs text-neutral-500 mt-0.5">
@@ -476,7 +511,7 @@ export default function SiswaDashboard() {
                     </div>
                     <Link
                       to="/siswa/kuis"
-                      className="px-3 py-1.5 rounded-xl bg-[#0A0A0A] text-white text-xs font-semibold hover:bg-neutral-800 transition shrink-0"
+                      className="px-3 py-1.5 rounded-xl bg-[#0A0A0A] text-[#F8F8F7] text-xs font-semibold hover:bg-neutral-800 active:scale-95 transition shrink-0"
                     >
                       Mulai
                     </Link>
@@ -497,7 +532,7 @@ export default function SiswaDashboard() {
         <div className="rounded-[24px] bg-[#F8F8F7] border border-neutral-200/80 p-6">
           <div className="flex items-center justify-between mb-5">
             <div>
-              <h3 className="text-base font-bold text-neutral-900">
+              <h3 className="text-base font-bold text-[#0A0A0A]">
                 Materi terbaru
               </h3>
               <p className="text-xs text-neutral-500 mt-0.5">
@@ -506,7 +541,7 @@ export default function SiswaDashboard() {
             </div>
             <Link
               to="/siswa/materi"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A0A0A] text-white text-xs font-semibold hover:bg-neutral-800 transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A0A0A] text-[#F8F8F7] text-xs font-semibold hover:bg-neutral-800 active:scale-95 transition"
             >
               <span>LANJUTKAN BELAJAR</span>
               <ArrowRight size={14} />
@@ -517,20 +552,21 @@ export default function SiswaDashboard() {
             {recentMateri.map((m) => {
               const pct = progresMap[m.id] ?? 0;
               return (
-                <div
+                <Link
                   key={m.id}
-                  className="rounded-2xl bg-white border border-neutral-200/80 p-4 flex flex-col justify-between gap-4"
+                  to="/siswa/materi"
+                  className="rounded-2xl bg-white border border-neutral-200/80 hover:border-[#0A0A0A] hover:-translate-y-0.5 p-4 flex flex-col justify-between gap-4 transition-all"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="px-2.5 py-1 rounded-full bg-[#D9F99D] text-[#1A2E05] text-[11px] font-bold">
+                      <span className="px-2.5 py-1 rounded-full bg-[#D9F99D] text-[#0A0A0A] text-[11px] font-bold">
                         {m.kategori || 'Materi'}
                       </span>
-                      <span className="text-xs font-bold text-neutral-900">
+                      <span className="text-xs font-bold text-[#0A0A0A]">
                         {pct}%
                       </span>
                     </div>
-                    <p className="text-sm font-bold text-neutral-900 leading-snug">
+                    <p className="text-sm font-bold text-[#0A0A0A] leading-snug">
                       {m.judul}
                     </p>
                   </div>
@@ -541,7 +577,7 @@ export default function SiswaDashboard() {
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                </div>
+                </Link>
               );
             })}
 

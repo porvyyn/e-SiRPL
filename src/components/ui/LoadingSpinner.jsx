@@ -4,11 +4,11 @@ export default function LoadingSpinner({ size = 'md', text = 'Memuat...' }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-12">
       <div
-        className={`${sizes[size]} rounded-full border-4 border-[#EDE9FE] border-t-[#6D5DF6] animate-spin`}
+        className={`${sizes[size]} rounded-full border-4 border-[#E5E5E5] border-t-[#0A0A0A] animate-spin`}
         role="status"
         aria-label="Memuat"
       />
-      {text && <p className="text-sm text-gray-400">{text}</p>}
+      {text && <p className="text-sm text-neutral-500">{text}</p>}
     </div>
   );
 }
